@@ -1,0 +1,53 @@
+# Unity generates these next to Assets, including in nested projects.
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emory[Cc]aptures/
+[Rr]ecordings/
+[Bb]uild/
+[Bb]uilds/
+# A game may itself contain folders named Library, Logs, Build, etc.
+![Aa]ssets/**/
+![Pp]ackages/**/
+[Aa]ssets/AssetStoreTools*/
+[Aa]ssets/AssetStoreTools*.meta
+
+# Local editor and IDE caches
+.vs/
+.idea/
+.gradle/
+.utmp/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.opendb
+*.VC.db
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Local credentials and mobile signing keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pfx
+*.p12
+
+# Player exports and crash reports
+*.apk
+*.aab
+*.app/
+*.unitypackage
+sysinfo.txt
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
