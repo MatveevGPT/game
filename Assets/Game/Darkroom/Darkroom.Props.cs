@@ -41,7 +41,7 @@ public abstract partial class DarkroomRuntime {
     }
     void SmallParts(){
         // Combine only the stationary additions, never gameplay objects.
-        var parts=parent.GetComponentsInChildren<MeshFilter>().Where(f=>f.sharedMesh!=null && !f.GetComponent<TextMesh>() && !(f.GetComponent<Collider>()?.enabled??false)
+        var parts=parent.GetComponentsInChildren<MeshFilter>().Where(f=>f.sharedMesh!=null && !f.GetComponent<TextMesh>() && !(f.TryGetComponent<Collider>(out var collider) && collider.enabled)
             && f.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_Kind")<20)
             .GroupBy(f=>f.GetComponent<MeshRenderer>().sharedMaterial).ToArray();
         foreach(var batch in parts){
@@ -58,7 +58,10 @@ public abstract partial class DarkroomRuntime {
             foreach(var f in batch){
                 if(count+f.sharedMesh.vertexCount>60000)Bake();
                 list.Add(new CombineInstance{mesh=f.sharedMesh,transform=f.transform.localToWorldMatrix});
-                count+=f.sharedMesh.vertexCount;f.gameObject.SetActive(false);Destroy(f.gameObject);
+                count+=f.sharedMesh.vertexCount;
+                f.gameObject.SetActive(false);
+                if(Application.isPlaying)Destroy(f.gameObject);
+                else DestroyImmediate(f.gameObject);
             }
             if(count>0)Bake();
         }

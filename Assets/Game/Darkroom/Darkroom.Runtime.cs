@@ -28,12 +28,38 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         if(w>0)cam.targetTexture=new RenderTexture(w,h,24);
         return cam;
     }
-    void Start(){
-        Application.targetFrameRate=75;
+    void CreateInterior(){
         font=Font.CreateDynamicFontFromOSFont("Arial",72);
         if(!font)font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         letters=new Material(Resources.Load<Shader>("Letter"));
         BuildRoom();
+    }
+#if UNITY_EDITOR
+    // Called only on a disposable instance owned by the preview scene.
+    public void BuildEditorInterior(){
+        CreateInterior();
+        letters.mainTexture=font.material.mainTexture;
+        strip.sharedMaterial=Finish(red,8);
+        foreach(var mat in materials.Values){
+            mat.SetFloat("_LabPower",1);
+            mat.SetFloat("_Fault",0);
+            mat.SetVector("_Beam",Vector4.zero);
+        }
+    }
+    public void PreviewEye(Vector3 position){
+        letters.mainTexture=font.material.mainTexture;
+        foreach(var mat in materials.Values)mat.SetVector("_Eye",position);
+    }
+    public void ReleaseEditorInterior(){
+        foreach(var mat in materials.Values)if(mat)DestroyImmediate(mat);
+        foreach(var mesh in customMeshes)if(mesh)DestroyImmediate(mesh);
+        if(letters)DestroyImmediate(letters);
+        if(font&&!UnityEditor.EditorUtility.IsPersistent(font))DestroyImmediate(font);
+    }
+#endif
+    void Start(){
+        Application.targetFrameRate=75;
+        CreateInterior();
         body=new GameObject("Игрок").AddComponent<CharacterController>();body.radius=.24f;body.height=1.78f;body.center=Vector3.up*.90f;body.stepOffset=.22f;
         body.transform.position=new(-1.44f,.04f,-1.96f);
         eye=Lens("Глаза",0,0);eye.depth=-3;
@@ -148,6 +174,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
 #endif
     }
     void OnDestroy(){
+        if(!Application.isPlaying && !body)return;
         if(live)live.Release();foreach(var p in prints)p.Release();
         foreach(var m in materials.Values)Destroy(m);
         foreach(var mesh in customMeshes)Destroy(mesh);

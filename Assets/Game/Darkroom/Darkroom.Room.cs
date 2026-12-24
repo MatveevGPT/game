@@ -25,7 +25,12 @@ public abstract partial class DarkroomRuntime {
     }
     Color Col(string hex){ColorUtility.TryParseHtmlString("#"+hex,out var c);return c;}
     GameObject Group(string name){
-        var go=new GameObject(name);parent=go.transform;return go;
+        var go=new GameObject(name);
+        parent=go.transform;
+#if UNITY_EDITOR
+        if(!Application.isPlaying)parent.SetParent(transform,false);
+#endif
+        return go;
     }
     GameObject Box(float x,float y,float z,float w,float h,float d,string color,int kind=0,bool solid=false,PrimitiveType shape=PrimitiveType.Cube){
         var go=GameObject.CreatePrimitive(shape);
