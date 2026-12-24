@@ -14,8 +14,10 @@ public static class DarkroomBuild {
             new GameObject("Проявочная — прототип").AddComponent<Darkroom>();
             EditorSceneManager.SaveScene(scene,PathName);
         }
-        EditorSceneManager.OpenScene(PathName);
-        foreach(var name in new[]{"Emulsion","Tape"}){
+        var level=EditorSceneManager.OpenScene(PathName);
+        if(!System.Array.Exists(level.GetRootGameObjects(),root=>root.GetComponent<Darkroom>()!=null))
+            throw new System.Exception("Darkroom component missing in "+PathName);
+        foreach(var name in new[]{"Emulsion","Tape","Letter"}){
             var shader=Resources.Load<Shader>(name);
             if(!shader||ShaderUtil.ShaderHasError(shader))throw new System.Exception(name);
         }

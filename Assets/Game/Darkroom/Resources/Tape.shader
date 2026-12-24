@@ -18,15 +18,19 @@ float a=_Amount;float f=_Rip*a;
 float band=smoothstep(.0,.035,.035-abs(uv.y-frac(t*.013)));
 uv+=v*dot(v,v)*.042*a;
 uv.x+=(grain(float2(floor(uv.y*210),t))-.5)*(.00094*a+band*.008*a+f*.08);
-float2 off=float2(.0016*a+.009*f,0);
+float2 off=float2(.00067*a+.009*f,0);
 float3 c=float3(readCam(uv+off).r,readCam(uv).g,readCam(uv-off).b);
 float3 halo=max(0.,readCam(uv+.005)+readCam(uv-.005)+readCam(uv+float2(-.006,.005))+readCam(uv+float2(.006,-.005))-.95);
-c+=halo*.065*a;
+c+=halo*.041*a;
+// Low-frequency amber bloom around the practical lights.
+float3 spread=readCam(uv+float2(.021,0))+readCam(uv-float2(.021,0))
+    +readCam(uv+float2(0,.034))+readCam(uv-float2(0,.034));
+c+=max(spread-1.,0)*float3(.032,.023,.014)*a;
 float noise=grain(floor(uv*float2(880,490))+t*13.7)-.5;
-c=pow(max(0.,c),.94);
+c=pow(max(0.,c),1.035);
 c=lerp(c,dot(c,float3(.27,.57,.16)).xxx,.1*a);
-c*=1-a*(.95*dot(v,v)+.055*(1+sin(uv.y*1550)));
-c+=a*(.002+noise*.008+noise*.075*sqrt(abs(c))+.014*band);
+c*=1-a*(1.22*dot(v,v)+.027*(1+sin(uv.y*1550)));
+c+=a*(.001+noise*.004+noise*.048*sqrt(abs(c))+.008*band);
 return float4(max(0.,c),1);}
 ENDHLSL
 }}}
