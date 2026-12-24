@@ -11,6 +11,7 @@ public static class DarkroomPreview {
     const string TogglePath="Darkroom/Live Preview";
     static Scene preview;
     static Darkroom room;
+    internal static Darkroom Interior => room;
     static bool enabled => SessionState.GetBool(Key,false);
     static bool Available => !EditorApplication.isPlayingOrWillChangePlaymode &&
         !BuildPipeline.isBuildingPlayer && SceneManager.GetActiveScene().path==DarkroomBuild.PathName;

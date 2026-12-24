@@ -1,61 +1,61 @@
 Shader "Darkroom/Emulsion"{
-Properties { _Tint("Color",Color)=(1,1,1,1) _Kind("Finish",Float)=0 }
+Properties {
+ _Tint("Color",Color)=(1,1,1,1)
+ _Kind("Finish",Float)=0
+ _Base("Albedo",2D)="white"{}
+ _Relief("Normal GL",2D)="bump"{}
+ _Surface("Ambient Rough Metal",2D)="white"{}
+ _DepthAtlas("Baked point occlusion",2D)="white"{}
+ _Shadows("Use depth",Float)=0
+ _Mapped("Mapping",Float)=0
+}
 SubShader {Tags{"RenderType"="Opaque" "RenderPipeline"="UniversalPipeline"}
 Pass{
 HLSLPROGRAM
+#pragma target 3.5
 #pragma vertex vert
 #pragma fragment frag
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-struct v2f{float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float3 local:TEXCOORD2;};
-v2f vert(float3 p:POSITION,float3 n:NORMAL){v2f o;o.local=p;o.pos=TransformObjectToHClip(p);o.world=TransformObjectToWorld(p);o.n=TransformObjectToWorldNormal(n);return o;}
+struct v2f{float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float3 local:TEXCOORD2;float2 uv:TEXCOORD3;float4 t:TEXCOORD4;};
+v2f vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0,float4 t:TANGENT){
+ v2f o;o.local=p;o.pos=TransformObjectToHClip(p);o.world=TransformObjectToWorld(p);
+ o.n=TransformObjectToWorldNormal(n);o.uv=uv;o.t=float4(TransformObjectToWorldDir(t.xyz),t.w*GetOddNegativeScale());return o;
+}
 CBUFFER_START(UnityPerMaterial)
-float4 _Tint;float _Kind;
+float4 _Tint;float _Kind,_Shadows,_Mapped;
 CBUFFER_END
-float4 _Beam,_Eye;float _Fault,_LabPower;
+TEXTURE2D(_Base);SAMPLER(sampler_Base);
+TEXTURE2D(_Relief);SAMPLER(sampler_Relief);
+TEXTURE2D(_Surface);SAMPLER(sampler_Surface);
+TEXTURE2D(_DepthAtlas);SAMPLER(sampler_DepthAtlas);
+float4 _Beam,_Eye;float _Fault,_LabPower,_Panic;
 float hash(float2 p){float3 p3=frac(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return frac((p3.x+p3.y)*p3.z);}
-float3 lamp(float3 p,float3 n,float3 q,float3 col,float fall){
-float3 d=q-p;float l=dot(d,d)+.04;return col*(.18+.82*saturate(dot(n,d*rsqrt(l))))/(1+l*fall);}
+float visibility(float3 q,int id,float3 n){
+ if(_Shadows==0||id<0)return 1;
+ if(_Fault>.55 && abs(q.x+2)<1 && id==4)return 1;
+ q+=n*.022;
+ float len=max(.01,length(q));
+ float2 uv=float2(atan2(q.x,q.z)*.15915494,asin(clamp(q.y/len,-1.,1.))*.31830989)+.5;
+ uv.y=(uv.y+id)*.125;
+ float vis=0;
+ [unroll]for(int k=0;k<4;k++){
+   float2 sampleUV=uv+float2((k%2)-.5,floor(k*.5)-.5)*float2(.0021,.00052);
+   float z=SAMPLE_TEXTURE2D_LOD(_DepthAtlas,sampler_DepthAtlas,sampleUV,0).r;
+   vis+=smoothstep(-.032,.024,z-len+.018*len);
+ }
+ return .126+.2185*vis;
+}
+float3 lamp(float3 p,float3 n,float3 q,float3 col,float fall,int id){
+ float3 d=q-p;float l=dot(d,d)+.04;float lambert=saturate(dot(n,d*rsqrt(l)));
+ float shadow=visibility(-d,id,n);
+ return col*(.058+.942*lambert*shadow)/(1+l*fall);
+}
 float mottling(float2 p){
     float2 g=floor(p),f=frac(p);f=f*f*(3-2*f);
     return lerp(lerp(hash(g),hash(g+float2(1,0)),f.x),lerp(hash(g+float2(0,1)),hash(g+1),f.x),f.y);
 }
 float contact(float2 delta,float2 extent,float width){
     return smoothstep(0,width,length(max(abs(delta)-extent,0)));
-}
-// Original silver-gelatin landscapes. Each negative has its own skyline.
-float negative(float2 uv,float seed){
-    float2 q=uv+.5;
-    float x=q.x+seed*3.47;
-    float v=.55+.4*q.y-.27*mottling(float2(x*3,q.y*10));
-    v+=.45*(1-smoothstep(.096,.102,length(q-float2(.21+.55*hash(seed.xx),.69))));
-    float ridge=.24+.29*mottling(float2(x*4,5))+.07*mottling(float2(x*21,2));
-    v=lerp(.24,v,smoothstep(ridge,ridge+.006,q.y));
-    float tree=abs(frac(x*17)-.5);
-    float treeline=.13+(.52*hash(float2(floor(x*17),7))+.04)*(1-tree*1.98);
-    v=lerp(.042,v,smoothstep(treeline,treeline+.02,q.y));
-    float dx=abs(q.x-.32-.39*hash(float2(seed,6)));
-    if(dx<.115 && q.y<.39-dx*.81 && q.y>.11)v=(abs(q.y-.238)<.034 && abs(dx-.059)<.017)?.92:.065;
-    if(q.y<.14)v=.095+.2*mottling(float2(x*6,q.y*160));
-    if(fmod(seed,3)==0){
-        // The water tower and its reflection.
-        float2 k=q-float2(.545,.45);
-        float low=abs(k.x);
-        v=.44+.28*q.y+.22*mottling(float2(x*3,13*q.y));
-        if(q.y<.27+.11*mottling(float2(x*12,2)))v=.142;
-        if((low<.144 && k.y>.068 && k.y<.32-low*.49) ||
-           (abs(low-(.09-k.y*.082))<.012 && k.y<.12 && k.y>-.25) ||
-           (abs(k.y-.091)<.009 && low<.182))v=.036;
-        if(q.y<.21)v=.18+.2*mottling(float2(x*4,q.y*125))-.137*step(low,.13);
-    }else if(fmod(seed,3)==1){
-        // An empty road converging on a single overexposed light.
-        float dx2=abs(q.x-.47);
-        v=.73-.36*mottling(q*float2(6,15));
-        if(q.y<.42+.69*dx2+.059*mottling(q*20))v=.085;
-        if(dx2<(.446-q.y)*.87)v=.24+.075*mottling(q*28);
-        if(abs(dx2-(.45-q.y)*.782)<.006 && q.y<.45)v=.61;
-        v+=.0017/(.001+dot(q-float2(.47,.45),q-float2(.47,.45)));
-    }
-    return v*(1-dot(uv,uv))*(.8+.4*hash(floor(q*300)));
 }
 float3 street(float2 q){
     float2 uv=q*float2(1.05,1.9);
@@ -75,71 +75,84 @@ float3 street(float2 q){
     float rain=mottling(q*float2(140,12));
     return c*(.76+.45*rain)+.012*pow(rain,4);
 }
-float3 maskFace(float3 local){
-    float2 q=local.xy;
-    q.y+=.038*sin(q.x*8);
-    float pores=mottling(q*41);
-    float value=.1+.75*saturate(-local.z*1.95)*saturate(.51-q.x+.74*q.y);
-    value*=.61+.28*pores+.21*mottling(q*14);
-    float2 k=float2(abs(q.x)-.185,q.y-.072);
-    float socket=length(k*float2(.85,1.24));
-    value*=smoothstep(.068,.176,socket);
-    value*=.38+.62*smoothstep(.01,.08,abs(k.x+.018*sin(q.y*26))+.8*max(0.,q.y-.08)+.12*abs(q.y));
-    value*=.14+.86*smoothstep(.012,.036,abs(q.x)+abs(q.y+.072)*.45);
-    float mouth=length(float2(2.8*q.x,q.y+.245));
-    value*=smoothstep(.086,.148,mouth+.014*pores);
-    value+=.87*(1-smoothstep(.009,.021,length(k+float2(.014,.01))));
-    return float3(.89,.82,.69)*value;
-}
 float4 frag(v2f i):SV_Target{
 float3 p=i.world,n=normalize(i.n);float2 u=abs(n.y)>.6?p.xz:(abs(n.x)>.6?p.zy:p.xy);
 float m=_Kind;float3 c=_Tint.rgb;
-if(m==15)return float4(maskFace(i.local),1);
 if(m==7 && p.z>8.85){
     float2 q=(p.xy-float2(-2,1.64))*float2(.84,.68);
     float mist=.67+.33*mottling(3*q);
     return float4(float3(.74,.87,.86)*mist*exp(-1.85*dot(q,q))+.022,1);
 }
 if(m==5 && p.z< -3.0)return float4(street(p.xy),1);
-if(m>=20)c*=negative(abs(n.x)>.6?i.local.zy:i.local.xy,m);
-float h=hash(floor(u*180));c*=.86+.25*h+.12*hash(floor(u*27));
-if(m==1 || m==4){
-float2 uv=u*(m==1?2.45:5);float2 k=abs(frac(uv)-.5);
-float grout=smoothstep(.467,.495,max(k.x,k.y));
-float t=fmod(abs(floor(uv.x)+floor(uv.y)),2);
-c*=lerp((m==1?lerp(.21,1.,t):.94)*(.83+.25*hash(floor(uv))),.15,grout);
+if(m>=5 && m<10)return float4(c*(m-4),1);
+float3 v=normalize(_WorldSpaceCameraPos-p);
+float h=hash(floor(u*180));
+float rough=.73,metal=0;
+if(m>=20 && m<=32){
+  float2 q=abs(n.x)>.6?float2(-sign(n.x)*i.local.z,i.local.y):i.local.xy;
+  float2 st=m<30?float2(.5,0)+(float2(fmod(m-20,3),2-floor((m-20)/3))+.5+q*.92)/6:
+     float2(m==31?.5:0,m==32?0:.5)+(.5+q*.99)*.5;
+  c=SAMPLE_TEXTURE2D(_Base,sampler_Base,st).rgb;
+  rough=.33;
 }
-if(m==2){
-    float2 g=u*float2(3,105);g.y+=6*mottling(u*2);
-    c*=.51+.52*mottling(g)+.19*mottling(g*.21)+.085*sin(g.y*3);
+if(_Mapped>0){
+ float2 uv=_Mapped==2?i.uv:(m==2?u.yx*.64:u*(m==1?.37:.56));
+ float3 base=SAMPLE_TEXTURE2D(_Base,sampler_Base,uv).rgb;
+ float3 map=SAMPLE_TEXTURE2D(_Relief,sampler_Relief,uv).xyz*2-1;
+ float3 arm=SAMPLE_TEXTURE2D(_Surface,sampler_Surface,uv).rgb;
+ if(_Mapped==2){
+    c=base*lerp(.22,1.,arm.x);
+    if(m==39)return float4(c*1.6+float3(.84,.45,.21),1);
+    float3 T=i.t.xyz;
+    n=normalize(n+(.84*map.x*T+.84*map.y*cross(n,T)*i.t.w));
+ }else{
+    if(m==1)c=base*float3(.62,.67,.67);
+    if(m==2)c=base*(.55+_Tint.rgb*3.8);
+    if(m==3)c=lerp(base,base*_Tint.rgb*2.0,.38);
+    if(m==13)c=base*c*1.65;
+    c*=arm.x;
+    float3 vec=abs(n.y)>.6?float3(map.x,0,map.y):(abs(n.x)>.6?float3(0,map.y,map.x):float3(map.x,map.y,0));
+    n=normalize(n+vec*.46);
+ }
+ rough=clamp(arm.g,.14,.95);metal=arm.b;
+}
+if(m==4){
+ float2 k=abs(frac(u*5)-.5);
+ c*=lerp(.98,.13,smoothstep(.457,.495,max(k.x,k.y)))*(.55+.4*mottling(u*5));
+ rough=.29;
 }
 if(m==3){
-    float2 q=u*float2(5,4);
-    float floret=abs(cos(q.x*3.14159)*cos(q.y*3.14159));
-    c*=.78+.12*sin(62*u.x)-.24*smoothstep(.65,.85,floret)+.09*mottling(u*4);
+ float2 q=u*float2(5,4);
+ float pattern=abs(cos(q.x*3.14159)*cos(q.y*3.14159));
+ c*=.98-.19*smoothstep(.71,.81,pattern)-.12*abs(sin(q.x*3.14159));
 }
-if(m==1 || m==3 || m==4)c*=.58+.33*mottling(u*3)+.21*mottling(u*21);
-if(m>=5 && m<10)return float4(c*(m-4),1);
+if(m==10 || m==11){rough=m==10?.35:.18;metal=.65;}
+if(m==41 || m==42){
+ float2 uv=i.local.xy+i.local.z*float2(.479,.59);
+ float chip=mottling(uv*42)*.62+mottling(uv*143)*.38;
+ float pits=smoothstep(.68,.81,chip);
+ c=lerp(c*(.58+.59*chip),float3(.065,.024,.009),pits*.94);
+ rough=m==42?.13:.49+.17*chip;
+ metal=.48;
+}
 float front=1-smoothstep(2.85,3.35,p.z);
-float3 l=float3(.03,.034,.052);
-l+=front*(lamp(p,n,float3(-1,2.38,.12),float3(2.3,1.52,.87),.83)
-+lamp(p,n,float3(-2.51,1.54,.12),float3(5.2,2.65,.91),5.2)
-+lamp(p,n,float3(3.43,1.8,2.67),float3(3.6,1.52,.53),2.85)
-+lamp(p,n,float3(3.43,1.8,-2.67),float3(3.1,1.38,.49),2.85)
-+lamp(p,n,float3(-1.85,2.44,2.08),float3(1.75,.97,.45),3.7)
-+lamp(p,n,float3(2.95,1.65,-2.62),float3(.26,1.03,1.4),.53)
-+lamp(p,n,float3(-2.78,1.85,-2.8),float3(.21,.56,.82),.54)
-+lamp(p,n,float3(2.45,1.85,2.28),float3(1.65,.105,.04),.96))*(1-_Fault*.83);
-l+=(1-front)*lamp(p,n,float3(2.3,2.18,5.77),float3(3.4,.155,.041),.88)*lerp(.13,1.,_LabPower);
-l+=lamp(p,n,float3(-2,1.55,3.12),float3(.09,.32,.28),1.2);
-l+=lamp(p,n,float3(-2,2,8.7),float3(3.2,2.66,1.9),.67);
-// The walls cut spill from the corridor, the shelving blocks the fluorescent.
-if(p.z<2.96){
-    l*=.69+.29*smoothstep(.15,1.15,p.y);
-    l*=.5+.5*smoothstep(.22,1.24,abs(p.x+3.99)+abs(p.z-2.95));
-    if(p.z>2.26 && p.z<2.91 && p.x<-.97 && p.x> -3.04 && p.y<2.36){
-        l*=.55+.45*smoothstep(0,.27,.46-frac((p.y-.11)/.46)*.46);
-    }
+float3 l=float3(.024,.033,.049);
+if(front>0){
+ l+=front*(lamp(p,n,float3(-1,2.32,.12),float3(2.25,1.67,1.04),1.25,0)
+ +lamp(p,n,float3(-2.51,1.52,-.12),float3(5.3,2.94,1.22),6.4,1)
+ +lamp(p,n,float3(3.24,1.83,2.59),float3(3.3,1.38,.49),3.12,2)
+ +lamp(p,n,float3(3.24,1.83,-2.59),float3(1.63,.93,.49),3.12,3)
+ +lamp(p,n,float3(-1.85,2.44,2.08),float3(1.39,.82,.39),4.4,4)
+ +lamp(p,n,float3(1.54,2.23,-2.54),float3(.14,.52,.86),.74,6)
+ +lamp(p,n,float3(-2.73,1.74,-2.62),float3(.17,.48,.89),.82,7)
+ +lamp(p,n,float3(1.45,2.34,2.34),float3(1.25,.071,.024),2.13,-1))*(1-_Fault*.88);
+}
+if(front<1)l+=(1-front)*lamp(p,n,float3(2.3,2.38,5.63),float3(4.5,.21,.062),1.09,5)*lerp(.10,1.,_LabPower);
+l+=lamp(p,n,float3(-2,1.55,3.12),float3(.06,.17,.19),1.6,-1);
+l+=lamp(p,n,float3(-2,2,8.7),float3(2.5,2.5,2.3),.67,-1);
+if(m==41 || m==42){
+ l+=float3(.88,.94,1.1)*pow(1-saturate(dot(n,v)),3)*.51;
+ l+=float3(1.4,.74,.48)*saturate(dot(n,normalize(float3(-.6,.64,-.42))))*(.18+_Panic*1.4);
 }
 float3 d=p-_Eye.xyz;float r=length(d);float cone=dot(d/max(.01,r),_Beam.xyz);
 l+=_Beam.w*smoothstep(.87,.982,cone)*float3(1.1,1,.8)*saturate(dot(-normalize(d),n)+.1)*3/(1+r*r*.32);
@@ -165,17 +178,15 @@ if(p.y>.98 && p.y<1.002 && p.z>5.85 && n.y>.9){
     ao*=.13+.87*contact(p.xz-float2(2.23,6.32),float2(.66,.38),.196);
 }
 if(m==12)c*=.72+.39*hash(floor(u*460));
-c*=l*lerp(.26,1,ao);
-float3 viewDir=-normalize(d);
-float3 reflection=reflect(-viewDir,n);
-if(m==1 || m==10 || m==11 || m==12 || m==4){
-    float3 key=p.z>3?float3(2.3,2.24,5.91):float3(-1,2.36,.13);
-    float spec=pow(saturate(dot(reflection,normalize(key-p))),m==1?21:48);
-    float edgeLight=pow(1-saturate(dot(viewDir,n)),3);
-    float gloss=m==10?.43:m==11?.64:m==12?.094:.048;
-    c+=l*gloss*(spec+.4*edgeLight+.21*smoothstep(.93,.99,reflection.y))*(.62+.38*h);
-    if(m==1)c+=float3(.012,.036,.068)*edgeLight*front;
-}
+float3 reflected=reflect(-v,n);
+float3 key=p.z>3?float3(2.3,2.38,5.63):float3(-1,2.32,.12);
+float spec=pow(saturate(dot(reflected,normalize(key-p))),exp2(8-rough*6));
+float fresnel=pow(1-saturate(dot(v,n)),4);
+float3 specTint=lerp(float3(1,1,1),c,.7*metal);
+float glint=pow(saturate(dot(reflected,normalize(_WorldSpaceCameraPos-p+float3(-.34,.31,0)))),42);
+float3 gloss=specTint*(l*(spec*.42+.16*fresnel)+glint*(metal*.52+.04))*(1-rough)*(.66+.34*h);
+c=c*l*lerp(.24,1,ao)+gloss;
+if(m==1)c+=float3(.012,.036,.068)*fresnel*front;
 return float4(c,1);
 }
 ENDHLSL

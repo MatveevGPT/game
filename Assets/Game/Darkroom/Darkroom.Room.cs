@@ -19,7 +19,7 @@ public abstract partial class DarkroomRuntime {
         var key=hex+kind;
         if(!materials.TryGetValue(key,out var m)){
             m=new Material(Resources.Load<Shader>("Emulsion")){name=key};
-            m.SetColor("_Tint",Col(hex));m.SetFloat("_Kind",kind);materials[key]=m;
+            m.SetColor("_Tint",Col(hex));m.SetFloat("_Kind",kind);Surface(m,kind);materials[key]=m;
         }
         return m;
     }
@@ -53,7 +53,7 @@ public abstract partial class DarkroomRuntime {
     void BuildRoom(){
         Group("01 • Салон");
         Box(0,-.1f,3,8.2f,.2f,12.4f,"907d68",1,true);
-        Box(0,3.2f,3,8.2f,.2f,12.4f,"938d7a",0,true);
+        Box(0,3.2f,3,8.2f,.2f,12.4f,"938d7a",13,true);
         for(int s=-1;s<=1;s+=2){
             Box(s*4.08f,1.55f,3,.16f,3.1f,12.2f,"a48b6b",3,true);
             Box(s*3.98f,.54f,0,.06f,1.08f,6,"30504c",2);
@@ -80,7 +80,7 @@ public abstract partial class DarkroomRuntime {
             Box(p.Item1,1.55f,3,p.Item2,3.1f,.16f,"967860",3,true);
             Box(p.Item1,.52f,2.89f,p.Item2,1.04f,.07f,"34433a",2);
         }
-        Box(0,2.755f,3,8,.69f,.2f,"79634e",3,true);
+        Box(0,2.755f,3,8,.69f,.14f,"79634e",3,true);
         Box(0,1.5f,6,.16f,3,5.95f,coal,0,true);
         Box(2,1.55f,7,4,3.1f,.15f,"947669",4,true);
         Box(-2,1.55f,9,4,3.1f,.18f,"fff5df",7,true);
@@ -133,14 +133,14 @@ public abstract partial class DarkroomRuntime {
             float z=-1.52f+j*1.52f;
             Box(3.92f,1.86f,z,.08f,1.21f,.9f,coal);
             Box(3.87f,1.86f,z,.04f,1.15f,.84f,ivory);
-            Box(3.84f,1.91f,z,.025f,.89f,.74f,ivory,20+j);
+            Box(3.84f,1.91f,z,.025f,.89f,.74f,ivory,30+j);
             Label("ОКТЯБРЬ    /    198"+(j+4),3.835f,1.381f,z,.053f,coal,90);
         }
         Box(3.55f,.28f,-.35f,.75f,.55f,2.95f,"522421",0,true).GetComponent<Renderer>().enabled=false;
         Group("02 • Красная комната");
         Box(2,.45f,6.41f,3.86f,.9f,.93f,"472725",2,true);
         Box(2,.94f,6.41f,3.85f,.09f,1,ivory,4);
-        Tag(3,Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"978a70",0,true));
+        Tag(3,Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"978a70",13,true));
         Box(2.23f,1.67f,6.32f,1.37f,.09f,.76f,coal);
         Box(2.23f,1.25f,5.937f,1.11f,.144f,.035f,"130e11");
         Box(2.23f,1.145f,5.77f,1.06f,.04f,.39f,coal);
@@ -166,8 +166,8 @@ public abstract partial class DarkroomRuntime {
         }
         Fittings();
         person=Group("Незнакомец");
-        Stranger();
-        person.transform.rotation=Quaternion.Euler(0,-20,0);
+        Model("Archivist",Vector3.zero,1,180);
+        person.transform.rotation=Quaternion.Euler(0,-28,0);
         person.transform.position=new(-2,0,2.1f);person.SetActive(false);
     }
 }

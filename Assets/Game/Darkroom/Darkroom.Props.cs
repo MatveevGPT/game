@@ -73,36 +73,8 @@ public abstract partial class DarkroomRuntime {
         Rod(new(x,y+.16f*s,z),new(x,y+.178f*s,z),.066f*s,"902d20",0);
         Label("Д–76",x,y+.124f*s,z-.066f*s,.033f*s,coal);
     }
-    void Lamp(float x,float y,float z){
-        var p=new Vector3(x,y,z);
-        Turn(p,enamel,Metal,0,0,.15f,0,.155f,.018f,.14f,.038f,.06f,.06f,0,.062f);
-        var elbow=p+new Vector3(-.2f,.45f,.04f);
-        var top=p+new Vector3(.16f,.74f,0);
-        for(int i=-1;i<=1;i+=2){
-            var off=Vector3.forward*.025f*i;
-            Rod(p+off,elbow+off,.01f,brass);Rod(elbow+off,top+off,.01f,brass);
-        }
-        Rod(elbow-Vector3.forward*.055f,elbow+Vector3.forward*.055f,.036f,enamel);
-        Cord(elbow,top,.09f);
-        Turn(top,enamel,Metal,.167f,-.163f,.174f,-.16f,.174f,-.147f,.105f,-.055f,.084f,-.016f,.05f,0,.046f,.06f,0,.06f).Rotate(0,0,26);
-        Turn(top,"ffca73",8,0,-.158f,.169f,-.158f,.17f,-.151f,0,-.15f).Rotate(0,0,26);
-        Box(top.x+.069f,top.y-.15f,z,.105f,.126f,.105f,"ffe4ac",9,false,PrimitiveType.Sphere);
-    }
-    void CameraProp(float x,float y,float z){
-        Box(x,y+.105f,z,.347f,.19f,.15f,iron,Vinyl);
-        for(int i=0;i<2;i++)Box(x,y+.018f+i*.183f,z,.35f,.036f,.16f,"bab6a3",Metal);
-        Box(x,y+.226f,z,.14f,.067f,.149f,iron,Metal);
-        Label("СМЕНА",x,y+.226f,z-.076f,.029f,ivory);
-        for(int i=-1;i<=1;i+=2)Rod(new(x+i*.126f,y+.21f,z),new(x+i*.126f,y+.244f,z),.032f,iron);
-        Turn(new(x,y+.11f,z-.075f),iron,Metal,.10f,0,.1f,.03f,.085f,.035f,.09f,.074f,.085f,.126f,.067f,.129f,.06f,.11f,0,.11f).Rotate(-90,0,0);
-        for(int i=0;i<4;i++)Rod(new(x,y+.11f,z-.12f-i*.013f),new(x,y+.11f,z-.123f-i*.013f),.091f,i==0?brass:coal);
-        Box(x,y+.11f,z-.186f,.122f,.122f,.023f,"273d49",Glass,false,PrimitiveType.Sphere);
-        Box(x-.121f,y+.143f,z-.081f,.024f,.024f,.02f,"bd3527",Metal,false,PrimitiveType.Sphere);
-    }
     void Fittings(){
         Group("Салон • фототехника");
-        Lamp(-2.87f,.962f,.17f);
-        CameraProp(-2.14f,.963f,.02f);
         for(int i=0;i<3;i++){
             float x=-3.26f+i*.135f;
             Rod(new(x,.962f,-.14f),new(x,1.12f,-.14f),.052f,"e49224",0);
@@ -167,41 +139,6 @@ public abstract partial class DarkroomRuntime {
             Box(-3.835f,1.535f,z,.019f,.244f,.302f,paper);
             Label("№ 0"+(i+1),-3.815f,1.547f,z,.061f,coal,-90);
         }
-        // Upholstered bench, stitched rolls and brass feet.
-        Box(3.54f,.25f,-.35f,.7f,.18f,2.95f,iron,Metal);
-        for(int i=0;i<3;i++){
-            float z=-1.31f+i*.96f;
-            Box(3.52f,.42f,z,.78f,.164f,.93f,"874735",Vinyl);
-            Rod(new(3.146f,.422f,z-.46f),new(3.146f,.422f,z+.46f),.081f,"874735",Vinyl);
-            Box(3.804f,.776f,z,.17f,.58f,.928f,"713829",Vinyl).transform.Rotate(0,0,-8);
-            Rod(new(3.848f,1.052f,z-.464f),new(3.848f,1.052f,z+.464f),.079f,"713829",Vinyl);
-            for(int j=-1;j<=1;j++){
-                Box(3.716f,.775f,z+.26f*j,.03f,.043f,.043f,"462016",Metal,false,PrimitiveType.Sphere);
-            }
-            Rod(new(3.083f,.49f,z-.46f),new(3.083f,.49f,z+.46f),.004f,"c89468");
-        }
-        for(int i=0;i<4;i++){
-            float z=-1.78f+i*.956f;
-            Rod(new(3.22f,0,z),new(3.29f,.33f,z),.027f,brass);
-            Rod(new(3.73f,0,z),new(3.75f,.33f,z),.027f,brass);
-            Rod(new(3.14f,.34f,z),new(3.14f,.667f,z),.022f,brass);
-            Rod(new(3.14f,.667f,z),new(3.746f,.667f,z),.026f,brass);
-        }
-        for(int s=-1;s<=1;s+=2){
-            Rod(new(3.55f,1.462f,2.71f*s),new(3.55f,2.27f,2.71f*s),.026f,iron);
-            Rod(new(3.55f,2.24f,2.71f*s),new(3.99f,2.24f,2.71f*s),.026f,iron);
-            Turn(new(3.55f,1.87f,2.71f*s),"ffbc73",6,0,-.17f,.12f,-.17f,.076f,.19f,0,.19f);
-        }
-        // Wall clock and a bank of numbered order drawers.
-        Rod(new(.003f,2.017f,2.916f),new(.003f,2.017f,2.825f),.312f,iron);
-        Rod(new(.003f,2.017f,2.825f),new(.003f,2.017f,2.816f),.275f,ivory,0);
-        for(int i=0;i<12;i++){
-            float a=i*Mathf.PI/6;var dir=new Vector3(Mathf.Sin(a),Mathf.Cos(a),0);
-            var c=new Vector3(.003f,2.017f,2.808f);
-            Rod(c+dir*.214f,c+dir*.253f,.008f,iron);
-        }
-        Rod(new(.003f,2.017f,2.796f),new(-.061f,2.163f,2.796f),.012f,coal);
-        Rod(new(.003f,2.017f,2.79f),new(-.193f,2.069f,2.79f),.008f,"a31919");
         for(int i=0;i<3;i++)for(int j=0;j<6;j++){
             float x=-.553f+i*.527f,y=.17f+j*.212f;
             Box(x,y,2.852f,.51f,.201f,.13f,(i+j)%3==0?"46524a":"38433e",Metal);
@@ -224,44 +161,6 @@ public abstract partial class DarkroomRuntime {
             for(int j=0;j<2;j++)Rod(new(s*.61f,.76f+j*1.14f,-2.858f),new(s*3.93f,.76f+j*1.14f,-2.858f),.022f,iron);
         }
         SmallParts();
-        Group("Витрина • аспидистра");
-        var rng=new System.Random(33);
-        foreach(var p in new[]{new Vector3(3.52f,0,1.99f),new Vector3(-3.48f,0,-2.23f)}){
-            Box(p.x,.265f,p.z,.47f,.265f,.47f,coal,0,true,PrimitiveType.Cylinder).GetComponent<Renderer>().enabled=false;
-            Turn(p,"a05132",0,0,0,.186f,0,.26f,.472f,.282f,.475f,.282f,.555f,.245f,.555f,.239f,.521f,0,.52f);
-            for(int j=0;j<26;j++){
-                float a=j*2.39f, h=.32f+(float)rng.NextDouble()*.76f;
-                Vector3 dir=new(Mathf.Sin(a),0,Mathf.Cos(a));
-                var mid=p+Vector3.up*(.52f+h*.62f)+dir*.152f;
-                Rod(p+Vector3.up*.51f,mid,.006f,"47522a",0);
-                var axis=dir*(1.22f-h)+Vector3.up*(h-.52f);
-                var leaf=mid+axis.normalized*.155f;
-                Box(leaf.x,leaf.y,leaf.z,.119f,.024f,.493f,j%2==0?"486335":"263e29",Vinyl,false,PrimitiveType.Sphere).transform.rotation=Quaternion.LookRotation(axis);
-            }
-        }
-        SmallParts();
-    }
-    void Stranger(){
-        // A coat suspended too high above the floor, asymmetric sleeves and fingers.
-        Turn(Vector3.zero,"16151c",5,0,.39f,.35f,.392f,.336f,.54f,.25f,1.13f,
-            .304f,1.39f,.357f,1.474f,.286f,1.533f,.105f,1.598f,.089f,1.72f,0,1.72f).localScale=new(1,1,.62f);
-        for(int s=-1;s<=1;s+=2){
-            var shoulder=new Vector3(s*.272f,1.425f,0);
-            var elbow=new Vector3(s*.365f,1.015f,.04f);
-            var hand=new Vector3(s*.381f,.506f+s*.057f,-.106f);
-            Rod(shoulder,elbow,.088f,"121117",5);
-            Box(shoulder.x,1.425f,0,.19f,.196f,.18f,"131218",5,false,PrimitiveType.Sphere);
-            Rod(elbow,hand,.062f,"0f0d14",5);
-            Box(hand.x,hand.y-.066f,hand.z,.072f,.192f,.091f,"443735",5,false,PrimitiveType.Sphere);
-            for(int j=0;j<4;j++){
-                var p=hand+new Vector3(0,-.116f,j*.018f-.027f);
-                Rod(p,p+new Vector3(-s*.026f,-.129f+j*.012f,-.037f),.007f,"675046",5);
-            }
-            Rod(new(s*.119f,.04f,0),new(s*.112f,.62f,0),.087f,"0d0a11",5);
-            Box(s*.12f,.064f,-.051f,.183f,.135f,.32f,coal,5,false,PrimitiveType.Sphere);
-            Box(s*.111f,1.443f,-.166f,.094f,.346f,.028f,"262129",5,false,PrimitiveType.Sphere).transform.Rotate(0,0,-s*27);
-        }
-        var face=Box(.045f,1.788f,-.099f,.324f,.475f,.314f,"cabba3",15,false,PrimitiveType.Sphere);
-        face.transform.localRotation=Quaternion.Euler(7,0,-13);
+        NightShop();
     }
 }
