@@ -1,5 +1,13 @@
 # Миша, начни отсюда
 
+## «Проявочная»
+
+- [Скачать сборку Windows](../Preview/Darkroom/Darkroom-Windows.zip) · [Запуск и управление](../Preview/Darkroom/README.md)
+- [Сцена Unity](../Assets/Game/Darkroom/Proyavochnaya.unity) · [Исходники и ресурсы](../Assets/Game/Darkroom/) · [Настройки графики](../Assets/Settings/)
+- [Скриншоты прохождения](../Preview/Darkroom/Screenshots/) · [Референсы](../Docs/Horror-Refs/) · [Обзорная картинка](../Docs/Horror-Refs/Overview.jpg)
+
+## Настройка проекта
+
 Рабочая ветка — `Misha`. Проект уже создан в корне репозитория. Второй проект в Unity Hub создавать не нужно. Ниже команды для PowerShell на Windows. Если какой-то шаг закончился ошибкой, остановись и проверь причину.
 
 ## 1. Подготовь компьютер
