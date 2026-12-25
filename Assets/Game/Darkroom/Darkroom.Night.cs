@@ -49,12 +49,23 @@ public abstract partial class DarkroomRuntime {
                     slots[j]=Finish(hex,hex=="dfffca"||hex=="ffecbf"?9:hex=="100e10"||hex=="151416"?42:41);
                 }else{
                     string surface=key;
-                    if(key=="potted_plant_02")surface+=j==0?"_leaves":"_pot";
+                    // The clock's second submesh is the clear cover, not another dial.
+                    if(key=="wall_clock" && j==1){
+                        if(!materials.TryGetValue("ClockCover",out var glass)){
+                            glass=new Material(Resources.Load<Shader>("ClockCover"));
+                            materials["ClockCover"]=glass;
+                        }
+                        slots[j]=glass;
+                        continue;
+                    }
+                    bool plant=key=="potted_plant_02";
+                    if(plant)surface+=j==0?"_pot":"_leaves";
                     if(key=="industrial_wall_lamp"&&j==1)surface+="_glass";
                     if(!materials.TryGetValue(surface,out var mat)){
                         mat=new Material(Resources.Load<Shader>("Emulsion")){name=surface};
                         Bind(mat,surface,true);
-                        mat.SetFloat("_Kind",surface.EndsWith("_glass")?39:40);
+                        mat.SetFloat("_Kind",plant ? (j==0 ? 44 : 45) : surface.EndsWith("_glass") ? 39 : 40);
+                        if(plant)mat.SetTexture("_Surface",Map(surface+"_rough_1k"));
                         materials[surface]=mat;
                     }
                     slots[j]=mat;

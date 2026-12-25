@@ -79,7 +79,8 @@ public abstract partial class DarkroomRuntime {
             float x=-3.26f+i*.135f;
             Rod(new(x,.962f,-.14f),new(x,1.12f,-.14f),.052f,"e49224",0);
             Rod(new(x,1.108f,-.14f),new(x,1.125f,-.14f),.055f,iron);
-            Label("400",x,1.036f,-.195f,.035f,coal);
+            Box(x,1.036f,-.193f,.082f,.043f,.007f,paper);
+            Label("400",x,1.036f,-.1975f,.024f,coal);
         }
         // Receipt reel, metal till trim, keys and a cooling grille.
         Rod(new(-1.68f,1.27f,.26f),new(-1.61f,1.27f,.26f),.066f,ivory,0);
@@ -143,8 +144,7 @@ public abstract partial class DarkroomRuntime {
             float x=-.553f+i*.527f,y=.17f+j*.212f;
             Box(x,y,2.852f,.51f,.201f,.13f,(i+j)%3==0?"46524a":"38433e",Metal);
             Box(x,y,2.776f,.211f,.078f,.025f,brass,Metal);
-            Box(x,y,2.76f,.183f,.055f,.012f,ivory);
-            Label((110+i+j*3).ToString(),x,y,2.752f,.048f,coal);
+            Ticket(110+i+j*3,x,y,2.763f);
         }
         // Skirting, ventilator and exposed conduit.
         for(int s=-1;s<=1;s+=2){

@@ -34,3 +34,4 @@
 *.[mM][pP]4 filter=lfs diff=lfs merge=lfs -text
 *.[mM][oO][vV] filter=lfs diff=lfs merge=lfs -text
 *.[wW][eE][bB][mM] filter=lfs diff=lfs merge=lfs -text
+Preview/Darkroom/Darkroom-Windows.zip filter=lfs diff=lfs merge=lfs -text

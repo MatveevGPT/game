@@ -17,7 +17,7 @@ public static class DarkroomBuild {
         var level=EditorSceneManager.OpenScene(PathName);
         if(!System.Array.Exists(level.GetRootGameObjects(),root=>root.GetComponent<Darkroom>()!=null))
             throw new System.Exception("Darkroom component missing in "+PathName);
-        foreach(var name in new[]{"Emulsion","Tape","Letter"}){
+        foreach(var name in new[]{"Emulsion","Tape","Letter","ClockCover"}){
             var shader=Resources.Load<Shader>(name);
             if(!shader||ShaderUtil.ShaderHasError(shader))throw new System.Exception(name);
         }

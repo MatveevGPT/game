@@ -28,7 +28,8 @@ TEXTURE2D(_Base);SAMPLER(sampler_Base);
 TEXTURE2D(_Relief);SAMPLER(sampler_Relief);
 TEXTURE2D(_Surface);SAMPLER(sampler_Surface);
 TEXTURE2D(_DepthAtlas);SAMPLER(sampler_DepthAtlas);
-float4 _Beam,_Eye;float _Fault,_LabPower,_Panic;
+float4 _Beam,_Eye;float _Fault,_LabPower;
+float4 _Guest;
 float hash(float2 p){float3 p3=frac(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return frac((p3.x+p3.y)*p3.z);}
 float visibility(float3 q,int id,float3 n){
  if(_Shadows==0||id<0)return 1;
@@ -115,6 +116,10 @@ if(_Mapped>0){
     n=normalize(n+vec*.46);
  }
  rough=clamp(arm.g,.14,.95);metal=arm.b;
+ if(m==44||m==45){
+    metal=0; rough=max(.62,arm.r);
+    c=base*(m==45?float3(.88,1.26,.86):float3(1.,.98,.96));
+ }
 }
 if(m==4){
  float2 k=abs(frac(u*5)-.5);
@@ -152,7 +157,7 @@ l+=lamp(p,n,float3(-2,1.55,3.12),float3(.06,.17,.19),1.6,-1);
 l+=lamp(p,n,float3(-2,2,8.7),float3(2.5,2.5,2.3),.67,-1);
 if(m==41 || m==42){
  l+=float3(.88,.94,1.1)*pow(1-saturate(dot(n,v)),3)*.51;
- l+=float3(1.4,.74,.48)*saturate(dot(n,normalize(float3(-.6,.64,-.42))))*(.18+_Panic*1.4);
+
 }
 float3 d=p-_Eye.xyz;float r=length(d);float cone=dot(d/max(.01,r),_Beam.xyz);
 l+=_Beam.w*smoothstep(.87,.982,cone)*float3(1.1,1,.8)*saturate(dot(-normalize(d),n)+.1)*3/(1+r*r*.32);
@@ -185,6 +190,21 @@ float fresnel=pow(1-saturate(dot(v,n)),4);
 float3 specTint=lerp(float3(1,1,1),c,.7*metal);
 float glint=pow(saturate(dot(reflected,normalize(_WorldSpaceCameraPos-p+float3(-.34,.31,0)))),42);
 float3 gloss=specTint*(l*(spec*.42+.16*fresnel)+glint*(metal*.52+.04))*(1-rough)*(.66+.34*h);
+if(m==46 || m==47 || m==48){
+    // Worn wool, flyaway hair and a recessed, chalky face. No lacquer highlights.
+    float2 fabric=i.local.xy+float2(.73,.41)*i.local.z;
+    float nap=mottling(fabric*125);
+    float wear=mottling(fabric*19);
+    float rim=pow(1-saturate(dot(n,v)),3);
+    float3 pigment=c*(.55+.36*nap+.33*wear);
+    if(m==46) pigment*=.89+.11*cos(fabric.x*155+wear*4.);
+    if(m==47) pigment*=.65+.35*mottling(fabric*float2(380,12));
+    if(m==48) l+=float3(.09,.065,.044)*saturate(dot(n,v));
+    return float4(pigment*(l+.024)+rim*float3(.033,.023,.019)*saturate(l.r+.12),1);
+}
+if(m==45)l+=float3(.057,.14,.06);
+if(n.y>.9 && p.y<.03 && _Guest.w>0)
+    ao*=.14+.86*smoothstep(.04,.44,length((p.xz-_Guest.xz)*float2(1.,.73)));
 c=c*l*lerp(.24,1,ao)+gloss;
 if(m==1)c+=float3(.012,.036,.068)*fresnel*front;
 return float4(c,1);

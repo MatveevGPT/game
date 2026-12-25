@@ -3,14 +3,9 @@ using System.Collections.Generic;
 
 public abstract partial class DarkroomRuntime {
     readonly Dictionary<string,AudioClip> clips=new();
-    AudioSource rain,feet,mechanism,sting;
+    AudioSource rain,feet,mechanism;
     float nextStep;
     float scareVolume=.46f;
-    Transform stork,doll,actor,skull,mandible;
-    int seen, cue=-1;
-    float cueTime,shock;
-    bool struck;
-
     AudioSource Speaker(Transform holder,float spatial){
         var source=holder.gameObject.AddComponent<AudioSource>();
         source.playOnAwake=false;
@@ -21,7 +16,7 @@ public abstract partial class DarkroomRuntime {
         return source;
     }
     void PrepareCues(){
-        foreach(var name in new[]{"rain","steps","click","foley","cry","impact","motor"}){
+        foreach(var name in new[]{"rain","steps","click","foley","impact","motor"}){
             clips[name]=Resources.Load<AudioClip>(night+name);
             if(!clips[name])throw new System.Exception("Missing sound: "+name);
         }
@@ -29,11 +24,11 @@ public abstract partial class DarkroomRuntime {
         rain=Speaker(transform,0);rain.clip=clips["rain"];rain.loop=true;rain.volume=.55f;rain.Play();
         feet=Speaker(body.transform,.45f);
         mechanism=Speaker(new GameObject("Фотомеханизм").transform,.93f);
-        sting=Speaker(eye.transform,0);
-        Group("Ночная смена • видения");
-        stork=Model("Archivist",Vector3.zero,1,180);
-        doll=Model("Oracle",Vector3.zero,1,180);
-        stork.gameObject.SetActive(false);doll.gameObject.SetActive(false);
+        distant=Speaker(new GameObject("Шаги за стеной").transform,1);
+        armedAt=testing?0:Random.Range(.6f,2.4f);
+        noticeDelay=testing?.14f:Random.Range(.12f,.29f);
+        crossingDelay=testing?.26f:Random.Range(.24f,1.14f);
+        exitAt=testing?3.45f:Random.Range(3.2f,4.7f);
     }
     void Mechanical(string clip,Vector3 position,float volume){
         mechanism.transform.position=position;
@@ -46,77 +41,104 @@ public abstract partial class DarkroomRuntime {
         feet.pitch=1.01f+.075f*Mathf.Sin(3.91f*bob);
         feet.PlayOneShot(clips["steps"],.65f);
     }
-    void Cue(int id){
-        if(cue>=0 || (seen & (1<<id))!=0)return;
-        cue=id;cueTime=0;struck=false;
-        actor=id==1||id==3?doll:stork;
-        skull=actor.Find("Skull");mandible=actor.Find("Mandible");
-        if(!skull||!mandible)throw new System.Exception("Invalid automaton rig");
-        if(id==4)person.SetActive(false);
+    enum Encounter { Quiet, Watching, Retreating, Crossing, Leaving }
+    Encounter encounter;
+    bool watched,crossed,departed;
+    float gaze,wait,rest,pace,armedAt,exitAt,leanIn,noticeDelay,crossingDelay;
+    AudioSource distant;
+    Vector3 passStart,passEnd;
+
+    bool Visible(Vector3 point,float angle){
+        var delta=point-eye.transform.position;
+        var viewport=eye.WorldToViewportPoint(point);
+        return viewport.z>.1f && viewport.x>.025f && viewport.x<.975f &&
+            viewport.y>.025f && viewport.y<.975f &&
+            Vector3.Dot(delta.normalized,eye.transform.forward)>Mathf.Cos(angle*Mathf.Deg2Rad)
+            && !Physics.Linecast(eye.transform.position,point,1,QueryTriggerInteraction.Ignore);
     }
-    void PutPivot(Transform part,Vector3 hinge,Quaternion q){
-        part.localRotation=q;
-        part.localPosition=hinge-q*hinge;
+    void LowerPrint(){inspect=false;}
+    void DistantStep(){
+        distant.transform.position=person.transform.position;
+        distant.pitch=.82f+Random.value*.09f;
+        distant.PlayOneShot(clips["steps"],scareVolume*.8f);
+    }
+    void HideVisitor(){
+        person.SetActive(false);encounter=Encounter.Quiet;
+        rest=Random.Range(5f,9f);wait=gaze=pace=0;
+    }
+    void SetVisitor(Vector3 at,float turn,float lean=0,float stride=0,float glance=0){
+        person.transform.SetPositionAndRotation(at,Quaternion.Euler(0,turn,0));
+        Pose(lean,stride,glance);
+        person.SetActive(true);
     }
     void AdvanceCue(float dt){
-        if(cue<0)return;
-        cueTime+=dt;
-        float lead=cue switch{0=>.42f,1=>.57f,2=>.31f,3=>.18f,_=>.12f};
-        float duration=cue switch{0=>.49f,1=>.71f,2=>.66f,3=>.82f,_=>1.14f};
-        float t=(cueTime-lead)/duration;
-        if(t<0)return;
-        if(!struck){
-            struck=true;seen|=1<<cue;
-            actor.gameObject.SetActive(true);
-            sting.pitch=cue switch{0=>.83f,1=>.65f,2=>1.02f,3=>.78f,_=>.68f};
-            sting.PlayOneShot(clips[cue switch{0=>"impact",1=>"click",2=>"cry",3=>"motor",_=>"cry"}],scareVolume);
-            rip=.42f;
+        if(printing||inspect||phase==7)return;
+        var p=body.transform.position;
+        rest-=dt;
+        if(phase==6){
+            // Walk out of the lit bay, always away from the player, behind a real return wall.
+            if(!departed && encounter==Encounter.Quiet && p.x<0 && p.z>exitAt){
+                encounter=Encounter.Leaving;pace=0;
+            }
+            if(encounter==Encounter.Leaving){
+                pace+=dt;
+                float t=Mathf.Clamp01(pace/1.26f);
+                float slide=Mathf.SmoothStep(0,1,t);
+                SetVisitor(new(-2+1.57f*slide,0,8.06f+slide*.22f),
+                    -88*Mathf.Min(t*3,1),0,.63f*Mathf.Sin(t*10),48*slide);
+                if(t>=1){departed=true;HideVisitor();}
+            }
+            if(departed && p.x<0 && p.z>6.36f){phase=7;Lock(false);}
+            return;
         }
-        float attack=Mathf.SmoothStep(0,1,Mathf.Clamp01(t*2.7f));
-        float vanish=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.75f)*4));
-        shock=(1-vanish)*(.6f+.4f*attack);
-        float x=0,y=0,z=.7f,turn=0,tilt=0,opening=0;
-        switch(cue){
-            case 0: // A profile cuts across the shop window.
-                x=Mathf.Lerp(-1.32f,1.26f,t);z=.94f-.18f*Mathf.Sin(Mathf.PI*t);
-                turn=-43;tilt=13;opening=17;break;
-            case 1: // The fortune teller rises from below the counter.
-                y=Mathf.Lerp(-.86f,.028f,attack)-vanish*.9f;z=.69f-.14f*attack;
-                turn=13-25*attack;tilt=21-36*attack;opening=31*attack;break;
-            case 2: // The photographer leans into the safelight.
-                x=.67f*(1-attack)+.09f;z=1.06f-.35f*attack;
-                turn=26;tilt=-37*attack;opening=33*attack;break;
-            case 3: // A skewed portrait snaps into alignment.
-                z=.79f-.34f*attack;tilt=Mathf.Lerp(93,-8,attack);opening=42*attack;
-                x=-.13f*(1-attack);turn=-9;break;
-            case 4: // The corridor figure rushes up to the lens.
-                z=2.2f-1.54f*attack;turn=-13+9*Mathf.Sin(t*10);
-                tilt=12*Mathf.Cos(t*12);opening=49*attack;break;
+        // Never summon something into view. Wait for a turn away from the doorway.
+        if(!watched && (phase==1||phase==2) && p.z<.7f && elapsed>armedAt
+           && !Visible(new(1.48f,1.58f,3.02f),65)){
+            watched=true;encounter=Encounter.Watching;pace=wait=gaze=0;
         }
-        bool bird=actor==stork;
-        var origin=new Vector3(0,bird?1.986f:0,bird?.15f:.05f);
-        var facing=eye.transform.rotation*Quaternion.Euler(0,180+turn,0);
-        // Keep the puppet between the lens and nearby colliders, including the switch.
-        float scale=1;
-        if(Physics.Raycast(eye.transform.position,eye.transform.forward,out var hit,3,1,QueryTriggerInteraction.Ignore))
-            scale=Mathf.Clamp(hit.distance/(z+.36f),.17f,1);
-        actor.localScale=Vector3.one*scale;
-        actor.rotation=facing;
-        actor.position=eye.transform.position+(eye.transform.rotation*new Vector3(x,y,z)-facing*origin)*scale;
-        var headPose=Quaternion.Euler(-5+Mathf.Sin(t*24)*2,0,tilt);
-        PutPivot(skull,origin,headPose);
-        Vector3 chin=bird?new Vector3(0,1.90f,.19f):new Vector3(0,-.08f,.1f);
-        var jawPose=headPose*Quaternion.Euler(opening,0,0);
-        mandible.localRotation=jawPose;
-        mandible.localPosition=origin+headPose*(chin-origin)-jawPose*chin;
-        if(t>=1){
-            actor.gameObject.SetActive(false);
-            if(cue==4){phase=7;clock=elapsed;Lock(false);}
-            cue=-1;shock=0;
+        if(encounter==Encounter.Watching||encounter==Encounter.Retreating){
+            pace+=dt;
+            if(encounter==Encounter.Watching){
+                leanIn=Mathf.SmoothStep(0,1,pace/.78f);
+                bool inSight=Visible(head.position+Vector3.up*.085f,23);
+                gaze=inSight?gaze+dt:0;
+                if(gaze>noticeDelay||pace>12||p.z>1.45f||phase>2){
+                    encounter=Encounter.Retreating;pace=0;
+                }
+            }
+            float back=encounter==Encounter.Retreating?Mathf.SmoothStep(0,1,pace/.41f):0;
+            float amount=leanIn*(1-back);
+            SetVisitor(new(.39f+.425f*amount,0,3.49f+.18f*back),12,33*amount,0,9);
+            if(back>=1)HideVisitor();
+            return;
         }
-    }
-    void LowerPrint(){
-        inspect=false;
-        if(prints.Count==3&&phase==4)Cue(3);
+        if(phase!=4)return;
+        if(!crossed && rest<=0 && p.z>3.32f){
+            // A lateral path in the shop, hidden at both ends by the jambs.
+            wait+=dt;
+            if(wait>crossingDelay && Visible(new(1.49f,1.48f,2.95f),51)){
+                crossed=true;encounter=Encounter.Crossing;pace=0;
+                passStart=new(2.89f,0,1.44f);
+                passEnd=new(-.58f,0,2.48f);
+                if(p.x<1.46f) (passStart,passEnd)=(passEnd,passStart);
+            }
+        }
+        if(encounter==Encounter.Crossing){
+            float before=pace;pace+=dt;
+            float t=Mathf.Min(1,pace/.94f);
+            float beat=4*Mathf.PI*t;
+            var at=Vector3.Lerp(passStart,passEnd,t);
+            at.z-=.49f*Mathf.Sin(t*Mathf.PI);
+            // Lower the hips at full stride so the leading heel meets the floor.
+            at.y=-.068f*Mathf.Pow(Mathf.Sin(beat),2);
+            float turn=passStart.x>passEnd.x?90:-90;
+            SetVisitor(at,turn-17+24*Mathf.Cos(Mathf.PI*t),0,Mathf.Sin(beat));
+            if(before<.94f && (int)(before/.235f)!=(int)(pace/.235f))DistantStep();
+            // If followed through the doorway, let the figure linger until occluded.
+            if(t>=1){
+                Pose(0,0,-turn*.62f);
+                if(!Visible(head.position,76) && !Visible(spine.position,76))HideVisitor();
+            }
+        }
     }
 }

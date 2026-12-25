@@ -50,6 +50,11 @@ public abstract partial class DarkroomRuntime {
         tm.anchor=TextAnchor.MiddleCenter;tm.alignment=TextAlignment.Center;tm.color=Col(color);
         tm.text=str;go.GetComponent<Renderer>().sharedMaterial=letters;
     }
+    // A single printed surface avoids depth fighting or text floating off the paper.
+    void Ticket(int code,float x,float y,float front){
+        Box(x,y,front-.005f,.178f,.072f,.01f,"e5cfa5");
+        Label(code.ToString(),x,y,front-.011f,.034f,coal);
+    }
     void BuildRoom(){
         Group("01 • Салон");
         Box(0,-.1f,3,8.2f,.2f,12.4f,"907d68",1,true);
@@ -101,9 +106,9 @@ public abstract partial class DarkroomRuntime {
                 float x=-2.76f+i*.38f,h=.22f+(float)rng.NextDouble()*.16f;
                 Box(x,y+h/2+.03f,2.43f,.34f,h,.27f,c,12);
                 Box(x,y+.084f,2.292f,.34f,.023f,.013f,j%2==0?brass:ivory);
-                Label((101+j*5+i).ToString(),x,y+.15f,2.274f,.048f,coal);
+                Ticket(101+j*5+i,x,y+.15f,2.293f);
                 Box(x,y+h+.025f,2.43f,.35f,.036f,.295f,coal);
-                Box(x,y+.15f,2.286f,.16f,.059f,.01f,"cebda4");
+
             }
         }
         Tag(4,shelf.transform.GetChild(0).gameObject);
@@ -164,9 +169,11 @@ public abstract partial class DarkroomRuntime {
             Box(-2,2.78f,z,3.94f,.038f,.065f,"fee6c2",8);
             for(int s=-1;s<=1;s+=2)Box(-2+s*1.84f,1.4f,z,.15f,2.8f,.14f,coal);
         }
+        // The last bay masks the visitor's exit from the corridor.
+        Box(-.69f,1.48f,7.36f,1.36f,2.96f,.15f,"382c29",2,true);
         Fittings();
         person=Group("Незнакомец");
-        Model("Archivist",Vector3.zero,1,180);
+        DressVisitor();
         person.transform.rotation=Quaternion.Euler(0,-28,0);
         person.transform.position=new(-2,0,2.1f);person.SetActive(false);
     }
