@@ -84,7 +84,7 @@ public static class DarkroomPreview {
     static bool CanWatch()=>Available;
 
     [MenuItem("Darkroom/View/Hall")]
-    static void Hall()=>Look(new(-1.44f,1.65f,-1.96f),5,14);
+    static void Hall()=>Look(new(-1.86f,1.65f,-2.36f),2.2f,19);
     [MenuItem("Darkroom/View/Desk")]
     static void Desk()=>Look(new(-1.63f,1.58f,-1.52f),12,-17);
     [MenuItem("Darkroom/View/Waiting room")]

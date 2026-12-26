@@ -9,6 +9,9 @@
 *.asmref text eol=lf
 *.json text eol=lf
 
+# Preserve the exact R8 and RHalf lighting samples on every checkout.
+Assets/Game/Darkroom/Resources/Night/*.bytes binary
+
 # Binary sources. Match mixed-case extensions on every platform.
 *.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
 *.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text

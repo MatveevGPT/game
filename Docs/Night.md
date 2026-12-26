@@ -20,9 +20,16 @@ WASD и мышь управляют движением и обзором. Shift 
 
 ## Работа с моделями и светом
 
-- В [Marionettes.py](../Tools/Marionettes.py) описана геометрия оригинальных персонажей. Скрипт перегенерирует оба FBX. Сохраните ручные правки отдельно перед перегенерацией. Узлы Skull и Mandible нужны для анимации.
-- Для просмотра из корня проекта запустите в новом процессе `blender --background --factory-startup --python Tools/ReviewMarionettes.py`. Откройте `Builds/Marionettes.blend`. Рядом сохраняется рендер Workbench. Финальные материалы применяются в Unity.
-- Если менялась неподвижная геометрия, обновите предпросмотр, выберите **Darkroom → Export lighting geometry** и запустите `blender --background --factory-startup --python Tools/BakeNight.py`. Обновите Assets и предпросмотр. Сохраняйте Lighting.bytes вместе с изменениями сцены.
+- В [Marionettes.py](../Tools/Marionettes.py) описана геометрия оригинальных персонажей. Скрипт перегенерирует оба FBX. Сохраните ручные правки отдельно перед перегенерацией. Для обоих персонажей сохраните Skull, Mandible и OpticL/R. Архивариусу также нужны ArmL/R, WristL/R и LegL/R, Оракулу нужны RingL/R. В локальных координатах Unity положительная ось X направлена к деталям с суффиксом L.
+- Для просмотра из корня проекта запустите в новом процессе `blender --background --factory-startup --python Tools/ReviewMarionettes.py`. Откройте `Builds/PuppetStudy.blend` и нажмите пробел для проверки шарниров. В этом файле записан отдельный цикл из 120 кадров. В игре позы зависят от позиции игрока и текущего события. Рядом сохраняется рендер Workbench. Финальные материалы применяются в Unity.
+- Для кассы, светильника и вентилятора запустите в отдельном процессе Blender 4.5 команду `blender --factory-startup --python Tools/Salon.py`. Скрипт последовательно показывает изготовление деталей, перезаписывает Ledger.fbx, Opaline.fbx и Rotor.fbx, затем сохраняет локальный файл Builds/Salon.blend.
+- Если менялась неподвижная геометрия, обновите предпросмотр, выберите **Darkroom → Export lighting geometry** и запустите `blender --background --factory-startup --python Tools/BakeNight.py`. Обновите Assets и предпросмотр. Сохраняйте Lighting.bytes и Contact.bytes вместе с изменениями сцены.
+
+## Визуальная проверка
+
+В зале проверьте блики на стекле при движении камеры, тени вентилятора на потолке, положение напечатанных карточек на столе и доступ к двери при обходе штатива. В лаборатории проследите за листом между валами. После открытия архива следите за взглядом Архивариуса и движением рук при броске. Через H можно убрать интерфейс. V переключает обработку плёнки.
+
+Для проекта с собственными шейдерами Emulsion и Tape используются карты глубины восьми источников, объём затенения 128 × 50 × 160 и рассеивание яркого света в камере. Для проверки использовались руководства Unity `craft-game-floors.md`, `scene-lighting.md`, `character-motion.md`, `visual-scorecard.md`, `unity-cli.md`, `integration-advanced.md`, локальная справка Input System `Actions.md` и [введение в постобработку URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/integration-with-post-processing.html).
 
 ## Источники
 

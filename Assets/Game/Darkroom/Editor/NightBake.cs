@@ -10,6 +10,7 @@ public static class NightBake {
         Directory.CreateDirectory("Builds");
         using var file=new BinaryWriter(File.Create("Builds/Room.bin"));
         foreach(var f in room.GetComponentsInChildren<MeshFilter>()){
+            if(f.name=="Opaline"||f.name=="Rotor"||f.transform.parent.name=="Opaline"||f.transform.parent.name=="Rotor")continue;
             var r=f.GetComponent<MeshRenderer>();
             if(!r || !r.enabled || f.GetComponent<TextMesh>() || !f.sharedMesh)continue;
             var mesh=f.sharedMesh;

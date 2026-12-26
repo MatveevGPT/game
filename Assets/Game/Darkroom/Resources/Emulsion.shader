@@ -5,6 +5,7 @@ Properties {
  _Base("Albedo",2D)="white"{}
  _Relief("Normal GL",2D)="bump"{}
  _Surface("Ambient Rough Metal",2D)="white"{}
+ _ContactVolume("Indoor occlusion",3D)="black"{}
  _DepthAtlas("Baked point occlusion",2D)="white"{}
  _Shadows("Use depth",Float)=0
  _Mapped("Mapping",Float)=0
@@ -28,6 +29,8 @@ TEXTURE2D(_Base);SAMPLER(sampler_Base);
 TEXTURE2D(_Relief);SAMPLER(sampler_Relief);
 TEXTURE2D(_Surface);SAMPLER(sampler_Surface);
 TEXTURE2D(_DepthAtlas);SAMPLER(sampler_DepthAtlas);
+TEXTURE3D(_ContactVolume);SAMPLER(sampler_ContactVolume);
+float _RotorAngle;
 float4 _Beam,_Eye;float _Fault,_LabPower,_Panic;
 float hash(float2 p){float3 p3=frac(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return frac((p3.x+p3.y)*p3.z);}
 float visibility(float3 q,int id,float3 n){
@@ -45,9 +48,17 @@ float visibility(float3 q,int id,float3 n){
  }
  return .072+.232*vis;
 }
+float rotorShadow(float3 p,float3 source){
+    float2 atFan=source.xz+(p.xz-source.xz)*(.286/max(.29,p.y-source.y))-float2(-.2,.44);
+    float r=length(atFan);
+    float a=atan2(atFan.y,atFan.x)+_RotorAngle;
+    float blade=r*abs(sin(2.5*a))*.4;
+    return (1-smoothstep(.04,.121,blade))*(1-smoothstep(.72,.86,r));
+}
 float3 lamp(float3 p,float3 n,float3 q,float3 col,float fall,int id){
  float3 d=q-p;float l=dot(d,d)+.04;float lambert=saturate(dot(n,d*rsqrt(l)));
  float shadow=visibility(-d,id,n);
+ if((id==0 || id==3) && p.y>2.69)shadow*=1-.56*rotorShadow(p,q);
  return col*(.058+.942*lambert*shadow)/(1+l*fall);
 }
 float mottling(float2 p){
@@ -75,6 +86,11 @@ float4 frag(v2f i):SV_Target{
 float3 p=i.world,n=normalize(i.n);float2 u=abs(n.y)>.6?p.xz:(abs(n.x)>.6?p.zy:p.xy);
 float m=_Kind;float3 c=_Tint.rgb;
 if(m==38)discard;
+if(m==43){
+    float facing=saturate(dot(n,normalize(_WorldSpaceCameraPos-p)));
+    float intensity=(.55+.45*facing)*(1-_Fault*.88);
+    return float4(float3(5.1,4.76,4.28)*intensity,1);
+}
 if(m==7 && p.z>8.85){
     float2 q=(p.xy-float2(-2,1.64))*float2(.84,.68);
     float mist=.67+.33*mottling(3*q);
@@ -99,19 +115,41 @@ if(_Mapped>0){
  float3 arm=SAMPLE_TEXTURE2D(_Surface,sampler_Surface,uv).rgb;
  if(_Mapped==2){
     c=base*lerp(.22,1.,arm.x);
-    if(m==39)return float4(c*1.6+float3(.84,.45,.21),1);
+    if(m==39)return float4(c*.91+float3(.38,.31,.23),1);
     float3 T=i.t.xyz;
     n=normalize(n+(.84*map.x*T+.84*map.y*cross(n,T)*i.t.w));
  }else{
-    if(m==1)c=base*float3(.62,.67,.67);
+    if(m==1)c=base*float3(.31,.38,.45);
     if(m==2)c=base*(.55+_Tint.rgb*3.8);
-    if(m==3)c=lerp(base,base*_Tint.rgb*2.0,.38);
-    if(m==13)c=base*c*1.65;
+    if(m==3)c=lerp(base*float3(.70,.85,1),base*_Tint.rgb*1.5,.28);
+    if(m==13){
+        c=base*c*1.65;
+        if(p.y>2.87)c=lerp(c,float3(.46,.456,.446),.62);
+    }
     c*=arm.x;
     float3 vec=abs(n.y)>.6?float3(map.x,0,map.y):(abs(n.x)>.6?float3(0,map.y,map.x):float3(map.x,map.y,0));
     n=normalize(n+vec*.46);
  }
  rough=clamp(arm.g,.14,.95);metal=arm.b;
+}
+if(m==45){
+    // Woven border, stepped diamonds and faded rosettes.
+    float2 pos=abs(p.xz-float2(2.64,.056));
+    float edge=min(.925-pos.x,1.99-pos.y);
+    float2 q=frac(pos*float2(5.5,4.7)+.5)-.5;
+    float diamond=abs(q.x)+abs(q.y);
+    float medallion=length(q)+.058*cos(atan2(q.y,q.x)*8);
+    float3 rust=float3(.171,.052,.026),indigo=float3(.021,.031,.034),oat=float3(.37,.253,.133);
+    c=lerp(rust,indigo,smoothstep(.39,.46,diamond));
+    c=lerp(c,oat,1-smoothstep(.008,.04,abs(medallion-.216)));
+    c=lerp(c,oat,1-smoothstep(.006,.04,abs(diamond-.63)));
+    if(edge<.158){
+        float along=pos.x+pos.y-edge;
+        c=lerp(indigo,oat,1-smoothstep(.004,.012,min(abs(edge-.034),abs(edge-.138))));
+        if(edge>.047 && edge<.128)c=lerp(rust,oat,smoothstep(.52,.96,cos(along*88)*cos((edge-.086)*78)));
+    }
+    c*=.64+.53*mottling(p.xz*12);
+    c*=.76+.41*h;rough=.98;
 }
 if(m==4){
  float2 k=abs(frac(u*5)-.5);
@@ -132,19 +170,36 @@ if(m==41 || m==42){
  rough=m==42?.13:.49+.17*chip;
  metal=.48;
 }
+if(m==44||m==10||m==12||m==0){
+    float patina=mottling(u*31)*.62+mottling(u*122)*.38;
+    c*=.77+.34*patina;
+    rough=m==44?.32+.27*patina:rough;
+    if(m==10)c*=.9+.3*patina;
+    if(m==12)c*=1-.09*abs(sin(u.y*1430));
+}
 float front=1-smoothstep(2.85,3.35,p.z);
-float3 l=float3(.016,.022,.035);
+float3 l=lerp(float3(.012,.011,.010),float3(.056,.067,.088),n.y*.45+.45);
+float3 A=float3(-1.94,2.4,.45),B=float3(1.55,2.4,1.06);
+float ceiling=smoothstep(2.82,3.04,p.y);
 if(front>0){
- l+=front*(lamp(p,n,float3(-1,2.32,.12),float3(1.95,1.43,.97),1.25,0)
- +lamp(p,n,float3(-2.51,1.52,-.12),float3(4.3,2.73,1.38),6.4,1)
- +lamp(p,n,float3(3.24,1.83,2.59),float3(3.3,1.38,.49),3.12,2)
- +lamp(p,n,float3(3.24,1.83,-2.59),float3(1.63,.93,.49),3.12,3)
- +lamp(p,n,float3(-1.85,2.44,2.08),float3(1.39,.82,.39),4.4,4)
+ l+=front*(lamp(p,n,A,float3(2.69,2.53,2.35),1.91,0)
+ +lamp(p,n,float3(-2.51,1.52,-.12),float3(2.57,1.71,.89),8.65,1)
+ +lamp(p,n,float3(3.24,1.83,2.59),float3(.53,.43,.33),3.12,2)
+ +lamp(p,n,B,float3(1.87,1.93,2.04),2.37,3)
+ +lamp(p,n,float3(-1.85,2.44,2.08),float3(.31,.285,.255),4.4,4)
  +lamp(p,n,float3(1.54,2.23,-2.54),float3(.14,.52,.86),.74,6)
  +lamp(p,n,float3(-2.73,1.74,-2.62),float3(.17,.48,.89),.82,7)
- +lamp(p,n,float3(1.45,2.34,2.34),float3(1.25,.071,.024),2.13,-1))*(1-_Fault*.88);
+ +lamp(p,n,float3(1.45,2.34,2.34),float3(.57,.043,.019),2.56,-1))*(1-_Fault*.88);
 }
-if(front<1)l+=(1-front)*lamp(p,n,float3(2.3,2.38,5.63),float3(4.5,.21,.062),1.09,5)*lerp(.10,1.,_LabPower);
+if(front<1)l+=(1-front)*lamp(p,n,float3(2.3,2.38,5.63),float3(3.61,.206,.091),1.09,5)*lerp(.10,1.,_LabPower);
+// Cool slashes of light through the tilted blinds, fading across the room.
+if(front>0){
+ float stripes=smoothstep(.35,.76,sin((p.y+.285*p.z+.071*p.x)*68.));
+ float spill=exp(-max(0.,p.z+2.9)*.71)*smoothstep(.15,.94,abs(p.x));
+ l+=float3(.135,.192,.295)*spill*(.18+stripes*.82)*saturate(-n.z+.53*n.y+.6*abs(n.x));
+ float3 rim=normalize(float3(.52,.61,-.58));
+ l+=float3(.014,.019,.026)*max(0.,dot(n,rim));
+}
 l+=lamp(p,n,float3(-2,1.55,3.12),float3(.06,.17,.19),1.6,-1);
 l+=lamp(p,n,float3(-2,2,8.7),float3(2.5,2.5,2.3),.67,-1);
 if(m==41 || m==42){
@@ -175,16 +230,42 @@ if(p.y>.98 && p.y<1.002 && p.z>5.85 && n.y>.9){
     ao*=.13+.87*contact(p.xz-float2(2.23,6.32),float2(.66,.38),.196);
 }
 if(m==12)c*=.72+.39*hash(floor(u*460));
+float3 cell=(p+n*.062+float3(4,0,3))/float3(8,3.125,10);
+float occ=SAMPLE_TEXTURE3D_LOD(_ContactVolume,sampler_ContactVolume,cell,0).r;
+float contactShade=1.-.77*smoothstep(.192,.66,occ);
+if(p.z>6.83 || (m==41||m==42) || (_Fault>.55&&abs(p.x+2)<1.1&&abs(p.z-2.61)<.65))contactShade=1;
 float3 reflected=reflect(-v,n);
-float3 key=p.z>3?float3(2.3,2.38,5.63):float3(-1,2.32,.12);
+float3 key=p.z>3?float3(2.3,2.38,5.63):(p.x<0?A:B);
 float spec=pow(saturate(dot(reflected,normalize(key-p))),exp2(8-rough*6));
 float fresnel=pow(1-saturate(dot(v,n)),4);
 float3 specTint=lerp(float3(1,1,1),c,.7*metal);
 float glint=pow(saturate(dot(reflected,normalize(_WorldSpaceCameraPos-p+float3(-.34,.31,0)))),42);
 float3 gloss=specTint*(l*(spec*.42+.16*fresnel)+glint*(metal*.52+.04))*(1-rough)*(.66+.34*h);
-c=c*l*lerp(.24,1,ao)+gloss;
+float3 sheen=0;
+if(front>0){
+    float3 keydir=normalize(key-p);
+    float broad=pow(saturate(dot(reflected,keydir)),32);
+    float pin=pow(saturate(dot(reflected,keydir)),164);
+    float wood=(m==2?1.:0.);
+    sheen=(.044*broad+.178*pin)*float3(1,.945,.87)*(.22+metal+.41*wood+ceiling*.46)
+        *(1-_Fault)*saturate(dot(n,keydir));
+    if(p.y>.955 && p.y<.965 && n.y>.8)
+        sheen+=float3(.034,.033,.031)*broad;
+}
+if(m>=20&&m<=32){
+    float3 dir=normalize(key-p);
+    float hot=pow(saturate(dot(reflected,dir)),69);
+    sheen+=float3(.46,.43,.392)*hot;
+}
+if(ceiling>0 && front>0){
+    float d2=min(dot(p.xz-A.xz,p.xz-A.xz),dot(p.xz-B.xz,p.xz-B.xz));
+    l+=ceiling*(1.-_Fault)*.71*exp(-2.37*d2);
+}
+c=(c*l*lerp(.18,1,ao)+gloss*.58+sheen)*contactShade;
+if(m==44 && max(_Tint.r,max(_Tint.g,_Tint.b))>.45)c+=_Tint.rgb*.04;
+if(m==12&&abs(p.z-2.43)<.18)c*=.78;
 if(m==1)c+=float3(.012,.036,.068)*fresnel*front;
-return float4(c,1);
+return float4(c,saturate(.04*distance(p,_WorldSpaceCameraPos)));
 }
 ENDHLSL
 }}}

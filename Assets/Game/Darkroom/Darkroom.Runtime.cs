@@ -15,9 +15,9 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
     RenderTexture live;
     readonly List<RenderTexture> prints=new();
     int phase,index;
-    float yaw=14,pitch=5,rip,clock,bob,elapsed;
+    float yaw=19,pitch=2.2f,rip,clock,bob,elapsed;
     bool paused,effects=true,printing,inspect,torch,testing,watching,hidden;
-    readonly string[] tasks={"Перевернуть табличку на входе","Забрать конверт с красной лентой на стойке","Включить рубильник слева в проявочной","Напечатать снимок в проявочной","Осмотреть стеллаж под вывеской ФОТО","Открыть дверь 04","Подойти к фигуре в конце коридора","Смена окончена"};
+    readonly string[] tasks={"Перевернуть табличку на входе","Забрать конверт с красной лентой на стойке","Включить рубильник слева в проявочной","Напечатать снимок в проявочной","Осмотреть стеллаж за кассой","Открыть дверь 04","Подойти к фигуре в конце коридора","Смена окончена"};
     readonly string[] actions={"Перевернуть табличку","Взять конверт № 04","Включить красный свет","Запустить печать","Отодвинуть стеллаж","Открыть дверь"};
     readonly string[] notes={"Странно. Это наш зал.","За стойкой нет двери.","Он смотрит прямо в объектив."};
     Camera Lens(string name,int w,int h){
@@ -56,6 +56,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         foreach(var mat in materials.Values)if(mat)DestroyImmediate(mat);
         foreach(var mesh in customMeshes)if(mesh)DestroyImmediate(mesh);
         if(baked)DestroyImmediate(baked);
+        if(contactVolume)DestroyImmediate(contactVolume);
         if(letters)DestroyImmediate(letters);
         if(font&&!UnityEditor.EditorUtility.IsPersistent(font))DestroyImmediate(font);
     }
@@ -64,8 +65,8 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         Application.targetFrameRate=75;
         CreateInterior();
         body=new GameObject("Игрок").AddComponent<CharacterController>();body.radius=.24f;body.height=1.78f;body.center=Vector3.up*.90f;body.stepOffset=.22f;
-        body.transform.position=new(-1.44f,.04f,-1.96f);
-        eye=Lens("Глаза",0,0);eye.depth=-3;
+        body.transform.position=new(-1.86f,.04f,-2.36f);
+        eye=Lens("Глаза",0,0);eye.allowHDR=true;eye.depth=-3;
         eye.transform.SetParent(body.transform);eye.transform.localPosition=Vector3.up*1.61f;
         still=Lens("Полароид",0,0);still.depth=-2;still.enabled=false;
         still.transform.position=new(-.38f,1.91f,-1.12f);still.transform.LookAt(new Vector3(-1.73f,1.42f,2.7f));still.fieldOfView=43;
@@ -110,7 +111,9 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
     void Update(){
         if(live==null||Mathf.Abs(live.width/(float)live.height-Screen.width/(float)Screen.height)>.01f){
             if(live)live.Release();
-            live=new RenderTexture(Mathf.RoundToInt(900f*Screen.width/Screen.height),900,24);
+            live=new RenderTexture(Mathf.RoundToInt(900f*Screen.width/Screen.height),900,24,RenderTextureFormat.ARGBHalf){
+                useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear
+            };
             eye.targetTexture=live;tape.mainTexture=live;
         }
         var k=Keyboard.current;var m=Mouse.current;float dt=Time.deltaTime;
@@ -147,7 +150,9 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             elapsed+=dt;rip=Mathf.Max(0,rip-dt*2.35f);
             if(phase==6&&body.transform.position.z>6.36f)Cue(4);
             AdvanceCue(dt);
+            fan.Rotate(Vector3.up,dt*(phase>=5?12:48),Space.Self);
         }
+        Shader.SetGlobalFloat("_RotorAngle",fan.eulerAngles.y*Mathf.Deg2Rad);
         Shader.SetGlobalFloat("_Panic",shock);
         tape.SetFloat("_Event",cue);
         eye.fieldOfView=64+7*shock;
@@ -176,7 +181,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             case 2:strip.sharedMaterial=Finish(red,8);targets[2][0].GetComponent<Renderer>().sharedMaterial=Finish(red,6);break;
             case 3:StartCoroutine(Print());return;
             case 4:shelf.SetActive(false);door.SetActive(true);rip=1;break;
-            case 5:door.SetActive(false);person.transform.rotation=Quaternion.identity;person.transform.position=new(-2,0,8.06f);person.SetActive(true);rip=1;break;
+            case 5:clock=elapsed;door.SetActive(false);person.transform.rotation=Quaternion.identity;person.transform.position=new(-2,0,8.06f);person.SetActive(true);rip=1;break;
         }
         phase++;
     }
@@ -205,10 +210,12 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
     void OnDestroy(){
         if(!Application.isPlaying && !body)return;
         Shader.SetGlobalFloat("_Panic",0);
+        Shader.SetGlobalFloat("_RotorAngle",0);
         if(live)live.Release();foreach(var p in prints)p.Release();
         foreach(var m in materials.Values)Destroy(m);
         foreach(var mesh in customMeshes)Destroy(mesh);
         if(baked)Destroy(baked);
+        if(contactVolume)Destroy(contactVolume);
         if(tape)Destroy(tape);
         if(letters)Destroy(letters);
         Lock(false);
@@ -252,17 +259,17 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         if(hidden)return;
         RectFill(28,26,6,6,effects?Col("ff6552"):Color.gray);
         Txt((effects?"REC":"RAW")+"    23 : "+(47+(int)elapsed/60)%60+" : "+((int)elapsed%60).ToString("00"),45,17,200,16,"faf1dc",TextAnchor.MiddleLeft);
-        Txt("ПРОЯВОЧНАЯ    /    04",W-268,17,240,16,"ddd1b8",TextAnchor.MiddleRight);
+
         RectFill(C-2,358,4,4,Color.white);
         string task=tasks[phase]+(phase==3?"   "+prints.Count+" / 3":"");
-        RectFill(24,640,527,56,dark);RectFill(24,640,3,56,Col("e2ae69"));
+        RectFill(24,653,2,27,Col("e2ae69"));
         Txt(task,42,652,505,18,"fff4d3",TextAnchor.MiddleLeft);
-        if(W>1040)Txt("F свет    V VHS    Tab фото    Esc меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
+        if(W>1040 && elapsed<16)Txt("F свет    V VHS    Tab фото    Esc меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
         if(printing||Near()){
             RectFill(C-192,467,384,47,dark);
             Txt(printing?"Идёт печать…":"[ E ]    "+actions[phase],0,475,W,20,mint);
         }
-        if(phase==0&&elapsed<14)Txt("WASD    движение      Shift    бег      Мышь    обзор",0,576,W,18);
+        if(phase==0&&elapsed<10)Txt("WASD   движение     Shift   бег     Мышь   обзор",42,621,504,15,"e6d9c2",TextAnchor.MiddleLeft);
     }
     IEnumerator ReviewTimeout(){
         yield return new WaitForSecondsRealtime(135);

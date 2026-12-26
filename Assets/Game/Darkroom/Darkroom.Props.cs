@@ -81,16 +81,12 @@ public abstract partial class DarkroomRuntime {
             Rod(new(x,1.108f,-.14f),new(x,1.125f,-.14f),.055f,iron);
             Label("400",x,1.036f,-.195f,.035f,coal);
         }
-        // Receipt reel, metal till trim, keys and a cooling grille.
-        Rod(new(-1.68f,1.27f,.26f),new(-1.61f,1.27f,.26f),.066f,ivory,0);
-        Box(-1.645f,1.213f,.136f,.065f,.004f,.2f,paper).transform.Rotate(27,0,0);
-        for(int i=0;i<9;i++)Box(-1.32f+i*.028f,1.091f,-.117f,.011f,.057f,.004f,coal);
         for(int i=0;i<2;i++){
             Rod(new(-3.49f,.877f+i*.071f,-.365f),new(.195f,.877f+i*.071f,-.365f),.01f,brass);
             Box(-1.65f,.076f+i*.704f,-.344f,3.54f,.045f,.025f,iron,Metal);
         }
         for(int i=0;i<6;i++)Box(-.13f,.964f+.006f*i,.18f,.32f,.005f,.39f,i%2==0?paper:"866448").transform.Rotate(0,7*i-18,0);
-        Label("24 ч",-.145f,.64f,-.369f,.074f,ivory);
+
         SmallParts();
         Group("Мокрый стол • увеличитель и кювета");
         Box(3.43f,1.01f,6.34f,.72f,.045f,.58f,iron,Metal);
@@ -101,8 +97,44 @@ public abstract partial class DarkroomRuntime {
         Cord(new(3.4f,1.89f,6.33f),new(3.97f,1.69f,6.5f),.41f);
         Box(3.41f,1.04f,6.32f,.43f,.01f,.32f,paper).transform.Rotate(0,14,0);
         for(int i=0;i<4;i++)Box(2.23f,1.743f+i*.013f,6.28f,1.03f,.016f,.53f,i%2==0?coal:iron,Metal);
-        for(int i=0;i<15;i++)Box(1.71f+.012f*i,1.48f,5.947f,.006f,.13f,.018f,coal);
-        for(int i=0;i<3;i++)Rod(new(2.49f+.057f*i,1.49f,5.954f),new(2.49f+.057f*i,1.49f,5.92f),.021f,i==2?"b73921":iron);
+        // Bakelite side panels, a brass feed drum, pressure gauge and milled knobs.
+        Box(2.23f,1.493f,5.929f,1.236f,.187f,.042f,"b2a689",44);
+        Box(2.16f,1.49f,5.905f,.387f,.086f,.009f,iron,Metal);
+        for(int i=0;i<12;i++)
+            Box(1.68f+.017f*i,1.49f,5.905f,.008f,.107f,.01f,coal);
+        for(int s=-1;s<=1;s+=2){
+            float x=2.23f+.614f*s;
+            Box(x,1.286f,5.953f,.072f,.536f,.133f,"42271c",2);
+            Rod(new(x,1.071f,5.871f),new(x,1.591f,5.871f),.017f,brass);
+            Box(2.23f+.505f*s,1.157f,5.765f,.026f,.044f,.39f,iron,Metal);
+            foreach(float y in new[]{1.432f,1.556f}){
+                Rod(new(x-s*.052f,y,5.905f),new(x-s*.052f,y,5.898f),.009f,iron);
+                Box(x-s*.052f,y,5.893f,.013f,.003f,.002f,coal);
+            }
+        }
+        foreach(float y in new[]{1.205f,1.292f}){
+            Rod(new(1.698f,y,5.919f),new(2.762f,y,5.919f),.028f,iron);
+            for(int j=0;j<8;j++){
+                float xx=1.745f+j*.135f;
+                Rod(new(xx,y,5.919f),new(xx+.042f,y,5.919f),.035f,j%3==0?brass:coal);
+            }
+        }
+        for(int j=0;j<8;j++)
+            Box(1.857f+j*.107f,1.168f,5.765f,.009f,.01f,.316f,"77664d",Metal);
+        foreach(var k in new[]{(5.916f,.083f,iron),(5.892f,.071f,brass),(5.882f,.062f,paper)})
+            Rod(new(2.484f,1.498f,k.Item1),new(2.484f,1.498f,k.Item1-.014f),k.Item2,k.Item3);
+        for(int j=0;j<=12;j++){
+            float a=(j-6)*.226f;
+            Vector3 axis=new(Mathf.Sin(a),Mathf.Cos(a),0),pivot=new(2.484f,1.49f,5.866f);
+            Rod(pivot+axis*.045f,pivot+axis*.054f,.0018f,iron);
+        }
+        Rod(new(2.484f,1.481f,5.862f),new(2.453f,1.524f,5.862f),.003f,red);
+        for(int i=0;i<2;i++){
+            float x=2.605f+i*.059f;
+            Rod(new(x,1.484f,5.921f),new(x,1.484f,5.869f),.026f,iron);
+            Rod(new(x,1.484f,5.874f),new(x,1.484f,5.866f),.021f,coal);
+            Box(x,1.495f,5.862f,.003f,.016f,.003f,paper);
+        }
         for(int i=0;i<4;i++){
             float x=.57f+i*.95f;
             Box(x,.5f,5.934f,.924f,.785f,.045f,"573830",2);
