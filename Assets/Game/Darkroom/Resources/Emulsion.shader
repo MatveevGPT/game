@@ -43,7 +43,7 @@ float visibility(float3 q,int id,float3 n){
    float z=SAMPLE_TEXTURE2D_LOD(_DepthAtlas,sampler_DepthAtlas,sampleUV,0).r;
    vis+=smoothstep(-.032,.024,z-len+.018*len);
  }
- return .126+.2185*vis;
+ return .072+.232*vis;
 }
 float3 lamp(float3 p,float3 n,float3 q,float3 col,float fall,int id){
  float3 d=q-p;float l=dot(d,d)+.04;float lambert=saturate(dot(n,d*rsqrt(l)));
@@ -57,39 +57,36 @@ float mottling(float2 p){
 float contact(float2 delta,float2 extent,float width){
     return smoothstep(0,width,length(max(abs(delta)-extent,0)));
 }
-float3 street(float2 q){
-    float2 uv=q*float2(1.05,1.9);
-    float2 grid=floor(uv*float2(5,3)),cell=frac(uv*float2(5,3));
-    float sky=smoothstep(.8,2.7,q.y);
-    float3 c=float3(.009,.027,.063)*(.55+sky);
-    float roof=1.36+.84*hash(float2(floor(q.x*.74),2));
-    if(q.y<roof){
-        c*=.21;
-        float2 pane=abs(cell-.5);
-        float window=1-smoothstep(.15,.43,max(pane.x*1.35,pane.y));
-        window*=.65+.35*smoothstep(.0,.08,pane.x);
-        if(hash(grid)>.79)c+=window*lerp(float3(.045,.126,.184),float3(.42,.177,.058),hash(grid+2));
-    }
-    float2 r=q-float2(2.1,1.76);
-    c+=float3(.92,.44,.17)*.009/(dot(r,r)+.001);
-    float rain=mottling(q*float2(140,12));
-    return c*(.76+.45*rain)+.012*pow(rain,4);
+float3 street(float3 p){
+    float2 glass=p.xy;
+    float2 runoff=glass*float2(88,5.6)+float2(0,_Time.y*.32);
+    float drops=mottling(runoff)+.29*mottling(glass*117);
+    float3 dir=normalize(p-_WorldSpaceCameraPos);
+    float2 uv=float2(.69+atan2(dir.x,-dir.z)*.15915,.487+asin(dir.y)*.31831);
+    uv+=(drops-.6)*float2(.003,.004);
+    float3 city=SAMPLE_TEXTURE2D_LOD(_Base,sampler_Base,uv,1.35).rgb;
+    float3 cool=pow(city,float3(1.63,1.38,1.22))*float3(.125,.196,.39);
+    float2 haze=glass-float2(2.1,1.91);
+    cool+=.008*float3(.95,.55,.18)/(.008+dot(haze,haze));
+    cool+=.003+.007*pow(saturate(drops),5);
+    return cool;
 }
 float4 frag(v2f i):SV_Target{
 float3 p=i.world,n=normalize(i.n);float2 u=abs(n.y)>.6?p.xz:(abs(n.x)>.6?p.zy:p.xy);
 float m=_Kind;float3 c=_Tint.rgb;
+if(m==38)discard;
 if(m==7 && p.z>8.85){
     float2 q=(p.xy-float2(-2,1.64))*float2(.84,.68);
     float mist=.67+.33*mottling(3*q);
     return float4(float3(.74,.87,.86)*mist*exp(-1.85*dot(q,q))+.022,1);
 }
-if(m==5 && p.z< -3.0)return float4(street(p.xy),1);
+if(m==5 && p.z< -3.0)return float4(street(p),1);
 if(m>=5 && m<10)return float4(c*(m-4),1);
 float3 v=normalize(_WorldSpaceCameraPos-p);
 float h=hash(floor(u*180));
 float rough=.73,metal=0;
 if(m>=20 && m<=32){
-  float2 q=abs(n.x)>.6?float2(-sign(n.x)*i.local.z,i.local.y):i.local.xy;
+  float2 q=abs(n.x)>.6?float2(sign(n.x)*i.local.z,i.local.y):i.local.xy;
   float2 st=m<30?float2(.5,0)+(float2(fmod(m-20,3),2-floor((m-20)/3))+.5+q*.92)/6:
      float2(m==31?.5:0,m==32?0:.5)+(.5+q*.99)*.5;
   c=SAMPLE_TEXTURE2D(_Base,sampler_Base,st).rgb;
@@ -136,10 +133,10 @@ if(m==41 || m==42){
  metal=.48;
 }
 float front=1-smoothstep(2.85,3.35,p.z);
-float3 l=float3(.024,.033,.049);
+float3 l=float3(.016,.022,.035);
 if(front>0){
- l+=front*(lamp(p,n,float3(-1,2.32,.12),float3(2.25,1.67,1.04),1.25,0)
- +lamp(p,n,float3(-2.51,1.52,-.12),float3(5.3,2.94,1.22),6.4,1)
+ l+=front*(lamp(p,n,float3(-1,2.32,.12),float3(1.95,1.43,.97),1.25,0)
+ +lamp(p,n,float3(-2.51,1.52,-.12),float3(4.3,2.73,1.38),6.4,1)
  +lamp(p,n,float3(3.24,1.83,2.59),float3(3.3,1.38,.49),3.12,2)
  +lamp(p,n,float3(3.24,1.83,-2.59),float3(1.63,.93,.49),3.12,3)
  +lamp(p,n,float3(-1.85,2.44,2.08),float3(1.39,.82,.39),4.4,4)
@@ -152,7 +149,7 @@ l+=lamp(p,n,float3(-2,1.55,3.12),float3(.06,.17,.19),1.6,-1);
 l+=lamp(p,n,float3(-2,2,8.7),float3(2.5,2.5,2.3),.67,-1);
 if(m==41 || m==42){
  l+=float3(.88,.94,1.1)*pow(1-saturate(dot(n,v)),3)*.51;
- l+=float3(1.4,.74,.48)*saturate(dot(n,normalize(float3(-.6,.64,-.42))))*(.18+_Panic*1.4);
+ l+=float3(1.06,.53,.27)*saturate(dot(n,normalize(float3(-.6,.64,-.42))))*(.16+_Panic*.91);
 }
 float3 d=p-_Eye.xyz;float r=length(d);float cone=dot(d/max(.01,r),_Beam.xyz);
 l+=_Beam.w*smoothstep(.87,.982,cone)*float3(1.1,1,.8)*saturate(dot(-normalize(d),n)+.1)*3/(1+r*r*.32);

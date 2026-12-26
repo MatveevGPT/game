@@ -16,7 +16,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
     readonly List<RenderTexture> prints=new();
     int phase,index;
     float yaw=14,pitch=5,rip,clock,bob,elapsed;
-    bool paused,effects=true,printing,inspect,torch,testing,hidden;
+    bool paused,effects=true,printing,inspect,torch,testing,watching,hidden;
     readonly string[] tasks={"Перевернуть табличку на входе","Забрать конверт с красной лентой на стойке","Включить рубильник слева в проявочной","Напечатать снимок в проявочной","Осмотреть стеллаж под вывеской ФОТО","Открыть дверь 04","Подойти к фигуре в конце коридора","Смена окончена"};
     readonly string[] actions={"Перевернуть табличку","Взять конверт № 04","Включить красный свет","Запустить печать","Отодвинуть стеллаж","Открыть дверь"};
     readonly string[] notes={"Странно. Это наш зал.","За стойкой нет двери.","Он смотрит прямо в объектив."};
@@ -36,6 +36,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         BuildRoom();
     }
 #if UNITY_EDITOR
+    public const string ReviewKey="Darkroom.WatchOnce";
     // Called only on a disposable instance owned by the preview scene.
     public void BuildEditorInterior(){
         CreateInterior();
@@ -73,11 +74,26 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         quad.transform.position=Vector3.forward;quad.name="Эмуляция плёнки";
         tape=new Material(Resources.Load<Shader>("Tape"));quad.GetComponent<Renderer>().sharedMaterial=tape;
         testing=System.Environment.GetCommandLineArgs().Contains("-darkroomTest");
+        watching=testing&&System.Environment.GetCommandLineArgs().Contains("-darkroomWatch");
+#if UNITY_EDITOR
+        if(UnityEditor.SessionState.GetBool(ReviewKey,false)){
+            UnityEditor.SessionState.EraseBool(ReviewKey);
+            testing=watching=true;
+        }
+#endif
         PrepareCues();
         Lock(!testing);
         if(testing){
+            if(watching){
+                // Leave the display camera live. Only the second camera writes to disk.
+                tv=Instantiate(tv);
+                tv.name="Камера проверки";
+                tv.enabled=false;
+                scareVolume=.2f;
+            }
             tv.targetTexture=new RenderTexture(1440,810,24);
             StartCoroutine(Check(tv));
+            StartCoroutine(ReviewTimeout());
         }
     }
     void Lock(bool on){Cursor.lockState=on?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!on;}
@@ -98,6 +114,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             eye.targetTexture=live;tape.mainTexture=live;
         }
         var k=Keyboard.current;var m=Mouse.current;float dt=Time.deltaTime;
+        if(watching && k!=null && k.escapeKey.wasPressedThisFrame){Quit();return;}
         if(!testing&&k!=null&&m!=null){
             if(k.escapeKey.wasPressedThisFrame){
                 if(inspect)LowerPrint();
@@ -132,6 +149,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             AdvanceCue(dt);
         }
         Shader.SetGlobalFloat("_Panic",shock);
+        tape.SetFloat("_Event",cue);
         eye.fieldOfView=64+7*shock;
         rain.volume=paused?.16f:.55f-.45f*shock;
         var pos=eye.transform.position;var fw=eye.transform.forward;
@@ -198,7 +216,10 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
     GUIStyle textStyle;
     void RectFill(float x,float y,float w,float h,Color c){GUI.color=c;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=Color.white;}
     void Txt(string s,float x,float y,float w,int size,string color="fff5de",TextAnchor a=TextAnchor.MiddleCenter){
+        textStyle.wordWrap=false;
         textStyle.fontSize=size;textStyle.alignment=a;
+        var width=textStyle.CalcSize(new GUIContent(s)).x;
+        if(width>w)textStyle.fontSize=Mathf.Max(10,Mathf.FloorToInt(size*w/width));
         var r=new Rect(x,y,w,size*1.55f);
         textStyle.normal.textColor=new Color(0,0,0,.92f);GUI.Label(r,s,textStyle);
         r.y-=2;textStyle.normal.textColor=Col(color);GUI.Label(r,s,textStyle);
@@ -227,6 +248,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             Txt("A / D    листать             E    убрать снимок",0,652,W,19);
             return;
         }
+        if(watching)Txt("АВТОПОКАЗ   /   Esc  остановить",0,17,W,15,mint);
         if(hidden)return;
         RectFill(28,26,6,6,effects?Col("ff6552"):Color.gray);
         Txt((effects?"REC":"RAW")+"    23 : "+(47+(int)elapsed/60)%60+" : "+((int)elapsed%60).ToString("00"),45,17,200,16,"faf1dc",TextAnchor.MiddleLeft);
@@ -234,17 +256,26 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         RectFill(C-2,358,4,4,Color.white);
         string task=tasks[phase]+(phase==3?"   "+prints.Count+" / 3":"");
         RectFill(24,640,527,56,dark);RectFill(24,640,3,56,Col("e2ae69"));
-        Txt(task,42,651,505,20,"fff4d3",TextAnchor.MiddleLeft);
-        if(W>1030)Txt("F  свет     V  VHS     Tab  фото     Esc  меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
+        Txt(task,42,652,505,18,"fff4d3",TextAnchor.MiddleLeft);
+        if(W>1040)Txt("F свет    V VHS    Tab фото    Esc меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
         if(printing||Near()){
             RectFill(C-192,467,384,47,dark);
             Txt(printing?"Идёт печать…":"[ E ]    "+actions[phase],0,475,W,20,mint);
         }
         if(phase==0&&elapsed<14)Txt("WASD    движение      Shift    бег      Мышь    обзор",0,576,W,18);
     }
+    IEnumerator ReviewTimeout(){
+        yield return new WaitForSecondsRealtime(135);
+        Debug.LogError("Darkroom walkthrough timed out at phase "+phase);
+        FinishTest(3);
+    }
     IEnumerator Check(Camera output){
         Application.runInBackground=true;
         var path=Path.GetFullPath(Path.Combine(Application.dataPath,".."));
+#if UNITY_EDITOR
+        path=Path.Combine(path,"Builds","EditorReview");
+        Directory.CreateDirectory(path);
+#endif
         IEnumerator Capture(string name){
             yield return new WaitForEndOfFrame();
             if(!inspect){eye.Render();output.Render();}
@@ -256,32 +287,58 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             frame.Apply();
             if(!frame.GetPixels32().Any(p=>p.r>20||p.g>20||p.b>20)){
                 Debug.LogError("Empty frame: "+name);
-                Application.Quit(2);
+                RenderTexture.active=previous;
+                Destroy(frame);
+                FinishTest(2);
                 yield break;
             }
             RenderTexture.active=previous;
             File.WriteAllBytes(Path.Combine(path,name+".png"),frame.EncodeToPNG());
             Destroy(frame);
         }
-        yield return new WaitForSeconds(.65f);
+        WaitForSeconds Hold(float normal,float review)=>new WaitForSeconds(watching?review:normal);
+        yield return Hold(.65f,3.8f);
         yield return Capture("hall");
         hidden=true;
         yaw=-21;pitch=12;
-        yield return new WaitForSeconds(.18f);
+        yield return Hold(.18f,2.4f);
         yield return Capture("desk");
         yaw=67;pitch=4;
-        yield return new WaitForSeconds(.18f);
+        yield return Hold(.18f,2.4f);
         yield return Capture("waiting");
         yaw=170;pitch=0;
-        yield return new WaitForSeconds(.18f);
+        yield return Hold(.18f,2.4f);
         yield return Capture("window");
         hidden=false;
         yield return new WaitForSeconds(.4f);
-        void Place(float x,float z,int i){
-            body.enabled=false;body.transform.position=new(x,.02f,z);body.enabled=true;
-            var target=targets[i][0].position;
-            var angle=Quaternion.LookRotation(target-eye.transform.position).eulerAngles;
-            yaw=angle.y;pitch=angle.x;eye.transform.rotation=Quaternion.Euler(pitch,yaw,0);
+        IEnumerator Face(Vector3 target){
+            var aim=Quaternion.LookRotation(target-eye.transform.position).eulerAngles;
+            float a=yaw,b=pitch;
+            float duration=watching ? .18f+Mathf.Abs(Mathf.DeltaAngle(a,aim.y))*.004f : .03f;
+            for(float t=0;t<1;t+=Time.deltaTime/duration){
+                float k=Mathf.SmoothStep(0,1,t);
+                yaw=Mathf.LerpAngle(a,aim.y,k);
+                pitch=Mathf.LerpAngle(b,aim.x,k);
+                yield return null;
+            }
+            yaw=aim.y;pitch=aim.x;
+            eye.transform.rotation=Quaternion.Euler(pitch,yaw,0);
+        }
+        IEnumerator Visit(float x,float z,int i=-1){
+            var goal=new Vector3(x,eye.transform.position.y,z);
+            Vector3 Remaining()=>Vector3.ProjectOnPlane(goal-body.transform.position,Vector3.up);
+            if(Remaining().magnitude>.06f)yield return Face(goal);
+            float timeout=Time.realtimeSinceStartup+9;
+            while(Remaining().magnitude>.06f){
+                if(Time.realtimeSinceStartup>timeout)throw new System.Exception("Blocked path to "+goal);
+                var dir=Remaining();
+                yaw=Quaternion.LookRotation(dir).eulerAngles.y;
+                float dt=Mathf.Min(.05f,Time.deltaTime);
+                Walk(Vector2.up,2.55f,Mathf.Min(dt,dir.magnitude/2.55f));
+                yield return null;
+            }
+            if(i<0)yield break;
+            yield return Face(targets[i][0].position);
             if(!Near())throw new System.Exception("Cannot interact at "+i);
         }
         IEnumerator CheckCue(int id){
@@ -291,24 +348,41 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             yield return Capture("cue"+id);
             while(cue>=0)yield return null;
         }
-        Place(0,-1.62f,0);Use();yield return CheckCue(0);
-        Place(-.5f,-1,1);Use();yield return CheckCue(1);
-        Place(1.35f,4.2f,2);Use();yield return CheckCue(2);
-        Place(2.12f,4.28f,3);
-        yield return new WaitForSeconds(.5f);yield return Capture("lab");
+        yield return Visit(0,-1.62f,0);yield return Hold(0,1.9f);Use();yield return CheckCue(0);
+        yield return Visit(-.5f,-1,1);yield return Hold(0,2.3f);Use();yield return CheckCue(1);
+        yield return Visit(1.35f,-1);
+        yield return Visit(1.35f,4.2f,2);yield return Hold(0,2);Use();yield return CheckCue(2);
+        yield return Visit(2.12f,4.28f,3);
+        yield return Hold(.5f,2.4f);yield return Capture("lab");
         yield return new WaitForSeconds(.3f);
         for(int j=0;j<3;j++){
             Use();while(printing)yield return null;
-            yield return new WaitForSeconds(.28f);
+            yield return Hold(.28f,2.1f);
             yield return Capture("print"+j);
             yield return new WaitForSeconds(.3f);LowerPrint();
         }
         yield return CheckCue(3);
-        Place(-2,1.14f,4);Use();Place(-2,1.14f,5);Use();pitch=0;yaw=0;
-        yield return new WaitForSeconds(.6f);yield return Capture("end");
-        for(int j=0;j<220&&cue<0;j++){Walk(Vector2.up,3,.016f);yield return null;}
+        yield return Visit(1.48f,4.03f);
+        yield return Visit(1.48f,1.14f);
+        yield return Visit(-2,1.14f,4);yield return Hold(0,1.6f);Use();
+        yield return Visit(-2,1.14f,5);yield return Hold(0,1.6f);Use();pitch=0;yaw=0;
+        yield return Hold(.6f,2.6f);yield return Capture("end");
+        float until=Time.realtimeSinceStartup+10;
+        while(cue<0 && Time.realtimeSinceStartup<until){
+            Walk(Vector2.up,2.55f,Mathf.Min(.05f,Time.deltaTime));
+            yield return null;
+        }
         yield return CheckCue(4);
+        if(watching)yield return new WaitForSeconds(2);
         Debug.Log("DARKROOM TEST: "+phase+" cues="+seen+" prints="+prints.Count+" position="+body.transform.position);
-        Application.Quit(phase==7&&seen==31&&prints.Count==3?0:1);
+        FinishTest(phase==7&&seen==31&&prints.Count==3?0:1);
+    }
+    void FinishTest(int code){
+#if UNITY_EDITOR
+        if(code!=0)Debug.LogError("Darkroom test failed ("+code+")");
+        Quit();
+#else
+        Application.Quit(code);
+#endif
     }
 }

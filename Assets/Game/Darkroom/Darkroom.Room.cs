@@ -109,11 +109,27 @@ public abstract partial class DarkroomRuntime {
         Tag(4,shelf.transform.GetChild(0).gameObject);
         door=Group("Дверь • отпечаток");
         Tag(5,Box(-2,1.2f,2.87f,1.4f,2.4f,.12f,"172827",2,true));
-        for(int s=-1;s<=1;s+=2)Box(-2+s*.68f,1.21f,2.78f,.07f,2.45f,.13f,red,7);
-        Box(-2,2.4f,2.76f,1.4f,.05f,.1f,red,7);
-        Box(-2,.045f,2.78f,1.4f,.07f,.06f,ivory,9);
-        Box(-1.52f,1.01f,2.73f,.12f,.12f,.13f,"ecc479",0,false,PrimitiveType.Sphere);
-        Label("0 4",-2,1.68f,2.79f,.26f,ivory);
+        // Worn padded archive door, brass number plate, angled lever and keyhole.
+        for(int s=-1;s<=1;s+=2){
+            Box(-2+s*.68f,1.21f,2.78f,.094f,2.45f,.13f,"4e3221",2);
+            Box(-2+s*.621f,1.18f,2.73f,.011f,2.36f,.02f,"a02315",6);
+            Box(-2+s*.53f,1.19f,2.8f,.031f,2.18f,.04f,"856044",Metal);
+        }
+        foreach(float y in new[]{.114f,1.24f,2.27f})
+            Box(-2,y,2.8f,1.06f,.031f,.04f,"856044",Metal);
+        Box(-2,2.4f,2.76f,1.46f,.11f,.1f,oak,2);
+        Box(-2,.021f,2.78f,1.28f,.028f,.06f,"da8550",6);
+        Box(-2,1.7f,2.77f,.468f,.318f,.072f,brass,Metal);
+        Box(-2,1.7f,2.727f,.432f,.284f,.018f,"43211b",Vinyl);
+        Label("0 4",-2,1.7f,2.712f,.189f,ivory);
+        for(int s=-1;s<=1;s+=2)
+            Rod(new(-2+s*.184f,1.7f,2.72f),new(-2+s*.184f,1.7f,2.709f),.011f,brass);
+        Box(-1.54f,1,2.764f,.092f,.26f,.09f,brass,Metal);
+        Rod(new(-1.54f,.95f,2.726f),new(-1.54f,.95f,2.713f),.017f,coal);
+        Rod(new(-1.54f,1.07f,2.735f),new(-1.54f,1.07f,2.63f),.028f,brass);
+        Rod(new(-1.54f,1.07f,2.63f),new(-1.72f,1.06f,2.63f),.024f,brass);
+        for(int i=0;i<3;i++)
+            Rod(new(-2.61f,.22f+i*.91f,2.72f),new(-2.61f,.36f+i*.91f,2.72f),.026f,brass);
         door.SetActive(false);
         Group("Стойка выдачи");
         Box(-1.65f,.43f,.13f,3.55f,.86f,.86f,"5c3726",2,true);

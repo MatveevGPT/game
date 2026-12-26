@@ -9,7 +9,7 @@ HLSLPROGRAM
 struct V{float4 p:SV_POSITION;float2 uv:TEXCOORD0;};
 V vert(float3 p:POSITION,float2 uv:TEXCOORD0){V o;o.p=float4(p.xy*2,0,1);o.p.y*=_ProjectionParams.x;o.uv=uv;return o;}
 TEXTURE2D(_MainTex);SAMPLER(sampler_MainTex);
-float _Amount,_Rip,_Panic;
+float _Amount,_Rip,_Panic,_Event;
 float grain(float2 p){float3 q=frac(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return frac((q.x+q.y)*q.z);}
 float3 readCam(float2 uv){return SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,saturate(uv)).rgb;}
 float4 frag(V i):SV_Target{
@@ -33,7 +33,18 @@ c*=1-a*(1.22*dot(v,v)+.027*(1+sin(uv.y*1550)));
 c+=a*(.001+noise*.004+noise*.048*sqrt(abs(c))+.008*band);
 float gray=dot(c,float3(.26,.64,.10));
 c=lerp(c,c*float3(.97,.91,.86)+float3(.002,.003,.006),a*.8);
-c=lerp(c,float3(1.31,.86,.54)*pow(saturate(gray*1.52),1.24)+noise*.036,_Panic*.84*a);
+if(_Panic>0 && a>0){
+    // The window, the counter, the safelight, a silver print and a lost signal.
+    float3 dye=_Event<.5?float3(.51,.81,1.05):
+               _Event<1.5?float3(1.22,.84,.48):
+               _Event<2.5?float3(1.55,.105,.043):
+               _Event<3.5?float3(.85,1.05,.95):float3(.92,.9,.82);
+    float silver=pow(saturate((gray-.009)*1.48),_Event>2.5?1.52:1.28);
+    float grainLevel=.006+.036*sqrt(silver);
+    float3 image=dye*(silver+noise*grainLevel);
+    if(_Event>3.5)image*=.89+.11*sin(uv.y*1018.);
+    c=lerp(c,image,_Panic*(_Event>1.5?.96:.81)*a);
+}
 return float4(max(0.,c),1);}
 ENDHLSL
 }}}

@@ -21,6 +21,7 @@ public static class DarkroomPreview {
         EditorApplication.update+=Sync;
         EditorApplication.playModeStateChanged+=state=>{
             if(state==PlayModeStateChange.ExitingEditMode)Close();
+            if(state==PlayModeStateChange.EnteredEditMode)SessionState.EraseBool(DarkroomRuntime.ReviewKey);
         };
         AssemblyReloadEvents.beforeAssemblyReload+=Close;
         EditorApplication.quitting+=Close;
@@ -73,6 +74,15 @@ public static class DarkroomPreview {
         SceneView.RepaintAll();
     }
 
+    [MenuItem("Darkroom/Watch walkthrough (5 scares)")]
+    static void Watch(){
+        if(!Available)return;
+        SessionState.SetBool(DarkroomRuntime.ReviewKey,true);
+        EditorApplication.EnterPlaymode();
+    }
+    [MenuItem("Darkroom/Watch walkthrough (5 scares)",true)]
+    static bool CanWatch()=>Available;
+
     [MenuItem("Darkroom/View/Hall")]
     static void Hall()=>Look(new(-1.44f,1.65f,-1.96f),5,14);
     [MenuItem("Darkroom/View/Desk")]
@@ -97,13 +107,14 @@ public static class DarkroomPreview {
         if(!room || !Available || PrefabStageUtility.GetCurrentPrefabStage()!=null)return;
         if(Event.current.type==EventType.Repaint)room.PreviewEye(view.camera.transform.position);
         Handles.BeginGUI();
-        GUILayout.BeginArea(new Rect(55,10,392,32));
+        GUILayout.BeginArea(new Rect(55,10,543,32));
         GUILayout.BeginHorizontal(EditorStyles.toolbar);
         if(GUILayout.Button("Зал",EditorStyles.toolbarButton))Hall();
         if(GUILayout.Button("Стойка",EditorStyles.toolbarButton))Desk();
         if(GUILayout.Button("Ожидание",EditorStyles.toolbarButton))Waiting();
         if(GUILayout.Button("Лаборатория",EditorStyles.toolbarButton))Lab();
         if(GUILayout.Button("Обновить",EditorStyles.toolbarButton))EditorApplication.delayCall+=Refresh;
+        if(GUILayout.Button("Показ · 5 скримеров",EditorStyles.toolbarButton))EditorApplication.delayCall+=Watch;
         if(GUILayout.Button("×",EditorStyles.toolbarButton))EditorApplication.delayCall+=Toggle;
         GUILayout.EndHorizontal();
         GUILayout.EndArea();

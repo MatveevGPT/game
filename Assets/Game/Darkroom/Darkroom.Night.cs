@@ -32,6 +32,7 @@ public abstract partial class DarkroomRuntime {
             3=>"decrepit_wallpaper",13=>"grey_plaster_02",_=>null};
         Bind(mat,key);
         if(kind>=20 && kind<=32)mat.SetTexture("_Base",Map("Archive"));
+        if(kind==5)mat.SetTexture("_Base",Map("Street"));
     }
     Transform Model(string key,Vector3 position,float scale,float angle){
         var prefab=Resources.Load<GameObject>(night+key);
@@ -49,7 +50,15 @@ public abstract partial class DarkroomRuntime {
                     slots[j]=Finish(hex,hex=="dfffca"||hex=="ffecbf"?9:hex=="100e10"||hex=="151416"?42:41);
                 }else{
                     string surface=key;
-                    if(key=="potted_plant_02")surface+=j==0?"_leaves":"_pot";
+                    if(key=="potted_plant_02")surface+=j==1?"_leaves":"_pot";
+                    if(j==1 && (key=="wall_clock" || key=="portable_cassette_player")){
+                        slots[j]=Finish("ffffff",38);
+                        continue;
+                    }
+                    if(j==1 && key=="desk_lamp_arm_01"){
+                        slots[j]=Finish("fff1bf",8);
+                        continue;
+                    }
                     if(key=="industrial_wall_lamp"&&j==1)surface+="_glass";
                     if(!materials.TryGetValue(surface,out var mat)){
                         mat=new Material(Resources.Load<Shader>("Emulsion")){name=surface};
@@ -66,7 +75,7 @@ public abstract partial class DarkroomRuntime {
     }
     void NightShop(){
         Group("Ночная смена • техника и мебель");
-        Model("desk_lamp_arm_01",new(-2.87f,.962f,.07f),.88f,79);
+        Model("desk_lamp_arm_01",new(-2.87f,.962f,.07f),.88f,259);
         Model("vintage_video_camera",new(-1.983f,.962f,.005f),2.28f,160);
         Model("portable_cassette_player",new(-2.424f,.962f,-.132f),1.25f,167);
         Model("wall_clock",new(0,1.73f,2.822f),1.85f,180);
