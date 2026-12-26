@@ -89,6 +89,10 @@ public static class DarkroomPreview {
     static void Desk()=>Look(new(-1.63f,1.58f,-1.52f),12,-17);
     [MenuItem("Darkroom/View/Waiting room")]
     static void Waiting()=>Look(new(-.74f,1.61f,-1.38f),4,68);
+    [MenuItem("Darkroom/View/Joinery")]
+    static void Casework()=>Look(new(.66f,1.18f,-1.85f),15,-44);
+    [MenuItem("Darkroom/View/Settee")]
+    static void Upholstery()=>Look(new(1.31f,1.22f,-.48f),14,84);
     [MenuItem("Darkroom/View/Lab")]
     static void Lab()=>Look(new(2.12f,1.61f,3.8f),6,1);
     static void Look(Vector3 position,float pitch,float yaw){
@@ -107,11 +111,13 @@ public static class DarkroomPreview {
         if(!room || !Available || PrefabStageUtility.GetCurrentPrefabStage()!=null)return;
         if(Event.current.type==EventType.Repaint)room.PreviewEye(view.camera.transform.position);
         Handles.BeginGUI();
-        GUILayout.BeginArea(new Rect(55,10,543,32));
+        GUILayout.BeginArea(new Rect(55,10,668,32));
         GUILayout.BeginHorizontal(EditorStyles.toolbar);
         if(GUILayout.Button("Зал",EditorStyles.toolbarButton))Hall();
         if(GUILayout.Button("Стойка",EditorStyles.toolbarButton))Desk();
         if(GUILayout.Button("Ожидание",EditorStyles.toolbarButton))Waiting();
+        if(GUILayout.Button("Фасад",EditorStyles.toolbarButton))Casework();
+        if(GUILayout.Button("Диван",EditorStyles.toolbarButton))Upholstery();
         if(GUILayout.Button("Лаборатория",EditorStyles.toolbarButton))Lab();
         if(GUILayout.Button("Обновить",EditorStyles.toolbarButton))EditorApplication.delayCall+=Refresh;
         if(GUILayout.Button("Показ · 5 скримеров",EditorStyles.toolbarButton))EditorApplication.delayCall+=Watch;

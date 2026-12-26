@@ -4,7 +4,7 @@ using System.Collections.Generic;
 public abstract partial class DarkroomRuntime {
     const string night="Night/";
     Texture2D baked;
-    Texture3D contactVolume;
+    Texture3D contactVolume,indirectVolume;
     readonly Dictionary<string,Texture2D> maps=new();
     Texture2D Map(string key){
         if(!maps.TryGetValue(key,out var tex))maps[key]=tex=Resources.Load<Texture2D>(night+key);
@@ -23,10 +23,19 @@ public abstract partial class DarkroomRuntime {
         };
         contactVolume.SetPixelData(field.bytes,0);
         contactVolume.Apply(false,true);
+        var bounce=Resources.Load<TextAsset>(night+"Bounce");
+        if(!bounce||bounce.bytes.Length!=64*25*80*4)return;
+        indirectVolume=new Texture3D(64,25,80,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
+            UnityEngine.Experimental.Rendering.TextureCreationFlags.None){
+            wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
+        };
+        indirectVolume.SetPixelData(bounce.bytes,0);
+        indirectVolume.Apply(false,true);
     }
     void Bind(Material mat,string key,bool prop=false){
         if(baked){mat.SetTexture("_DepthAtlas",baked);mat.SetFloat("_Shadows",1);}
         if(contactVolume)mat.SetTexture("_ContactVolume",contactVolume);
+        if(indirectVolume)mat.SetTexture("_IndirectVolume",indirectVolume);
         if(key==null)return;
         string stem=prop?key:key+"_";
         mat.SetTexture("_Base",Map(stem+(prop?"_diff_1k":"Diffuse")));
@@ -37,8 +46,8 @@ public abstract partial class DarkroomRuntime {
     }
     void Surface(Material mat,int kind){
         string key=kind switch{
-            1=>"old_linoleum_flooring_01",2=>"american_walnut_veneer",
-            3=>"decrepit_wallpaper",13=>"grey_plaster_02",_=>null};
+            1=>"old_linoleum_flooring_01",2 or 46=>"american_walnut_veneer",
+            3=>"decrepit_wallpaper",13=>"grey_plaster_02",45=>"dirty_carpet",48=>"brown_leather",_=>null};
         Bind(mat,key);
         if(kind>=20 && kind<=32)mat.SetTexture("_Base",Map("Archive"));
         if(kind==5)mat.SetTexture("_Base",Map("Street"));
@@ -54,6 +63,18 @@ public abstract partial class DarkroomRuntime {
             var slots=r.sharedMaterials;
             for(int j=0;j<slots.Length;j++){
                 var name=slots[j].name.Split('.')[0];
+                if(name.StartsWith("shop_")){
+                    slots[j]=name.Substring(5) switch{
+                        "Oak"=>Finish("ba8861",46),"Walnut"=>Finish("895038",46),
+                        "Edge"=>Finish("c59866",46),"Gold"=>Finish("c29154",47),
+                        "Enamel"=>Finish("2e4845",44),"Shade"=>Finish("32211a",46),
+                        "Hide"=>Finish("653924",48),"Trim"=>Finish("925b39",48),
+                        "Braid"=>Finish("be9d61",49),"Velvet"=>Finish("48665e",49),
+                        "Brocade"=>Finish("872e24",50),"Paper"=>Finish("ddc9a1",12),
+                        _=>throw new System.Exception("Unknown furniture material "+name)
+                    };
+                    continue;
+                }
                 if(name.StartsWith("paint_")){
                     string hex=name.Substring(6);
                     if(key=="Ledger"||key=="Opaline"||key=="Rotor"){
@@ -169,9 +190,9 @@ public abstract partial class DarkroomRuntime {
         SmallParts();
         Model("vintage_video_camera",new(x,1.409f,z),2.95f,-38);
         // Foliage entering the frame from the window ledge.
-        Box(-2.89f,.545f,-1.719f,.36f,1.09f,.36f,oak,2,true);
-        Box(-2.89f,1.117f,-1.719f,.483f,.057f,.483f,oak,2);
-        Model("potted_plant_02",new(-2.89f,1.147f,-1.719f),1.72f,34);
+        Box(-2.89f,.56f,-1.719f,.426f,1.12f,.426f,coal,0,true).GetComponent<Renderer>().enabled=false;
+        Model("FlowerStand",new(-2.89f,0,-1.719f),1,164);
+        Model("potted_plant_02",new(-2.89f,1.094f,-1.719f),1.72f,34);
     }
     void NightShop(){
         Group("Ночная смена • техника и мебель");
@@ -182,8 +203,9 @@ public abstract partial class DarkroomRuntime {
         Model("portable_cassette_player",new(-2.424f,.962f,-.132f),1.25f,167);
         Model("wall_clock",new(0,1.73f,2.822f),1.85f,180);
         Model("security_camera_01",new(2.89f,2.43f,2.615f),.93f,208);
-        for(int i=0;i<3;i++)
-            Model("mid_century_lounge_chair",new(3.43f,.01f,-1.34f+i*.993f),.872f,-90+(i-1)*3);
+        Model("mid_century_lounge_chair",new(3.43f,.018f,.655f),.872f,-83);
+        Model("Settee",new(3.428f,.017f,-.864f),1,-90);
+        Model("ThrowPillows",new(3.428f,.017f,-.864f),1,-90);
         foreach(int s in new[]{-1,1}){
             Model("potted_plant_02",new(3.43f*s,0,2.04f*s),1.37f,s*71);
             Box(3.43f*s,.29f,2.04f*s,.49f,.29f,.49f,coal,0,true,PrimitiveType.Cylinder).GetComponent<Renderer>().enabled=false;

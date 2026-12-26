@@ -57,6 +57,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         foreach(var mesh in customMeshes)if(mesh)DestroyImmediate(mesh);
         if(baked)DestroyImmediate(baked);
         if(contactVolume)DestroyImmediate(contactVolume);
+        if(indirectVolume)DestroyImmediate(indirectVolume);
         if(letters)DestroyImmediate(letters);
         if(font&&!UnityEditor.EditorUtility.IsPersistent(font))DestroyImmediate(font);
     }
@@ -216,6 +217,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         foreach(var mesh in customMeshes)Destroy(mesh);
         if(baked)Destroy(baked);
         if(contactVolume)Destroy(contactVolume);
+        if(indirectVolume)Destroy(indirectVolume);
         if(tape)Destroy(tape);
         if(letters)Destroy(letters);
         Lock(false);
@@ -355,6 +357,17 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
             yield return Capture("cue"+id);
             while(cue>=0)yield return null;
         }
+        // Inspect both sides of the aisle with the real collision controller.
+        hidden=true;
+        yield return Visit(.66f,-1.85f);
+        yield return Face(new Vector3(-1.65f,.85f,.13f));
+        yield return Hold(.18f,2.4f);
+        yield return Capture("counter");
+        yield return Visit(1.31f,-.48f);
+        yield return Face(new Vector3(3.43f,.74f,-.24f));
+        yield return Hold(.18f,2.4f);
+        yield return Capture("settee");
+        hidden=false;
         yield return Visit(0,-1.62f,0);yield return Hold(0,1.9f);Use();yield return CheckCue(0);
         yield return Visit(-.5f,-1,1);yield return Hold(0,2.3f);Use();yield return CheckCue(1);
         yield return Visit(1.35f,-1);

@@ -1,6 +1,6 @@
 # Проявочная
 
-Откройте [Proyavochnaya.unity](../Assets/Game/Darkroom/Proyavochnaya.unity) в Unity 6000.7.1f1. Геометрия создаётся при запуске. Чтобы видеть её в Scene, выберите **Darkroom → View → Hall**. Четыре ракурса и кнопка обновления доступны вверху Scene. Изменения в объектах временного предпросмотра исчезают после обновления.
+Откройте [Proyavochnaya.unity](../Assets/Game/Darkroom/Proyavochnaya.unity) в Unity 6000.7.1f1. Геометрия создаётся при запуске. Чтобы видеть её в Scene, выберите **Darkroom → View → Hall**. Вверху Scene доступны шесть ракурсов и кнопка обновления. «Фасад» и «Диван» показывают отделку мебели крупно. Изменения в объектах временного предпросмотра исчезают после обновления.
 
 ## Как проверить
 
@@ -16,20 +16,23 @@
 
 WASD и мышь управляют движением и обзором. Shift ускоряет шаг, E активирует цель, F включает фонарь, V переключает эффект плёнки, H скрывает подсказки. Tab открывает отпечатки, A и D листают их. В меню Esc клавиша M меняет громкость испугов.
 
-При успешной проверке консоль выводит `DARKROOM TEST: 7 cues=31 prints=3`. Число 31 означает пять установленных флагов. Четырнадцать контрольных кадров сохраняются в `Builds/EditorReview`. В Windows-плеере для показа используются вместе `-darkroomTest -darkroomWatch`, кадры пишутся рядом с exe. Файлы в Builds локальные.
+При успешной проверке консоль выводит `DARKROOM TEST: 7 cues=31 prints=3`. Число 31 означает пять установленных флагов. Шестнадцать контрольных кадров, включая counter и settee, сохраняются в `Builds/EditorReview`. В Windows-плеере для показа используются вместе `-darkroomTest -darkroomWatch`, кадры пишутся рядом с exe. Файлы в Builds локальные.
 
 ## Работа с моделями и светом
 
 - В [Marionettes.py](../Tools/Marionettes.py) описана геометрия оригинальных персонажей. Скрипт перегенерирует оба FBX. Сохраните ручные правки отдельно перед перегенерацией. Для обоих персонажей сохраните Skull, Mandible и OpticL/R. Архивариусу также нужны ArmL/R, WristL/R и LegL/R, Оракулу нужны RingL/R. В локальных координатах Unity положительная ось X направлена к деталям с суффиксом L.
 - Для просмотра из корня проекта запустите в новом процессе `blender --background --factory-startup --python Tools/ReviewMarionettes.py`. Откройте `Builds/PuppetStudy.blend` и нажмите пробел для проверки шарниров. В этом файле записан отдельный цикл из 120 кадров. В игре позы зависят от позиции игрока и текущего события. Рядом сохраняется рендер Workbench. Финальные материалы применяются в Unity.
 - Для кассы, светильника и вентилятора запустите в отдельном процессе Blender 4.5 команду `blender --factory-startup --python Tools/Salon.py`. Скрипт последовательно показывает изготовление деталей, перезаписывает Ledger.fbx, Opaline.fbx и Rotor.fbx, затем сохраняет локальный файл Builds/Salon.blend.
-- Если менялась неподвижная геометрия, обновите предпросмотр, выберите **Darkroom → Export lighting geometry** и запустите `blender --background --factory-startup --python Tools/BakeNight.py`. Обновите Assets и предпросмотр. Сохраняйте Lighting.bytes и Contact.bytes вместе с изменениями сцены.
+- Для корпусной мебели запустите в отдельном процессе `blender --factory-startup --python Tools/Joinery.py`. Скрипт создаёт Counter.fbx, ArchiveCase.fbx и локальный Builds/Casework.blend. Команда `blender --factory-startup --python Tools/Joinery.py -- --chairs` создаёт Settee.fbx, ThrowPillows.fbx, FlowerStand.fbx и Builds/Furniture.blend. Команды перезаписывают сгенерированные файлы. Сохраняйте ручные изменения отдельно.
+- Если менялась неподвижная геометрия, обновите предпросмотр, выберите **Darkroom → Export lighting geometry** и запустите `blender --background --factory-startup --python Tools/BakeNight.py`. Обновите Assets и предпросмотр. Экспорт формирует Room.bin и Reflectance.bin в Builds. Повторите экспорт перед расчётом, если менялись материалы. Сохраняйте Lighting.bytes, Contact.bytes и Bounce.bytes вместе с изменениями сцены.
 
 ## Визуальная проверка
 
 В зале проверьте блики на стекле при движении камеры, тени вентилятора на потолке, положение напечатанных карточек на столе и доступ к двери при обходе штатива. В лаборатории проследите за листом между валами. После открытия архива следите за взглядом Архивариуса и движением рук при броске. Через H можно убрать интерфейс. V переключает обработку плёнки.
 
-Для проекта с собственными шейдерами Emulsion и Tape используются карты глубины восьми источников, объём затенения 128 × 50 × 160 и рассеивание яркого света в камере. Для проверки использовались руководства Unity `craft-game-floors.md`, `scene-lighting.md`, `character-motion.md`, `visual-scorecard.md`, `unity-cli.md`, `integration-advanced.md`, локальная справка Input System `Actions.md` и [введение в постобработку URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/integration-with-post-processing.html).
+Для проекта с собственными шейдерами Emulsion и Tape используются карты глубины восьми источников, объём затенения 128 × 50 × 160, поле отражённого света 64 × 25 × 80 и рассеивание яркого света в камере. Для проверки использовались руководства Unity `craft-game-floors.md`, `scene-lighting.md`, `character-motion.md`, `visual-scorecard.md`, `unity-cli.md`, `integration-advanced.md`, локальная справка Input System `Actions.md` и [введение в постобработку URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/integration-with-post-processing.html).
+
+При пересчёте освещения проверьте, что цветовые данные для отскока хранятся в линейном пространстве. Для обивки и ковра в Unity карты Diffuse читаются как sRGB, а nor_gl и arm как линейные данные. Свет от подвижных объектов в статическое поле не попадает.
 
 ## Источники
 
@@ -37,6 +40,8 @@ WASD и мышь управляют движением и обзором. Shift 
 
 IBM Plex Mono и Russo One поставляются с [лицензиями OFL](Licenses/). Для внешних материалов, реквизита и панорамы использованы следующие ресурсы [Poly Haven по лицензии CC0](https://polyhaven.com/license).
 
+- [brown_leather](https://polyhaven.com/a/brown_leather)
+- [dirty_carpet](https://polyhaven.com/a/dirty_carpet)
 - [decrepit_wallpaper](https://polyhaven.com/a/decrepit_wallpaper)
 - [old_linoleum_flooring_01](https://polyhaven.com/a/old_linoleum_flooring_01)
 - [american_walnut_veneer](https://polyhaven.com/a/american_walnut_veneer)

@@ -35,6 +35,8 @@ ao+=occlude(depth,uv+stepUV)+occlude(depth,uv-stepUV)
     +occlude(depth,uv+stepUV*float2(1,-1))+occlude(depth,uv-stepUV*float2(1,-1));
 c*=1.-.085*ao;
 // Multi-scale lens diffusion. Four displaced taps hide the coarsest mip grid.
+float3 detail=c-level(uv,1.46).rgb;
+c=max(0.,c+.25*clamp(detail,-.035,.035));
 float3 small=level(uv,3.2).rgb;
 float3 mid=level(uv,4.7).rgb;
 float3 haze=(level(uv+float2(.021,0),6.0).rgb+level(uv-float2(.021,0),6.0).rgb
@@ -44,10 +46,10 @@ c=(c*(1.+c*.25))/(1.+c*.73);
 float noise=grain(floor(uv*float2(880,490))+t*13.7)-.5;
 c=pow(max(0.,c),1.055);
 c=lerp(c,dot(c,float3(.27,.57,.16)).xxx,.25*a);
-c*=1-a*(1.46*dot(v,v)+.012*(1+sin(uv.y*1550)));
+c*=1-a*(1.32*dot(v,v)+.012*(1+sin(uv.y*1550)));
 c+=a*(.001+noise*.0024+noise*.032*sqrt(abs(c))+.0014*band);
 float gray=dot(c,float3(.26,.64,.10));
-c=lerp(c,c*float3(.93,.964,1.018)+float3(.001,.0014,.0022),a*.8);
+c=lerp(c,c*float3(.901,.969,1.05)+float3(.001,.0014,.0022),a*.8);
 if(_Panic>0 && a>0){
     // The window, the counter, the safelight, a silver print and a lost signal.
     float3 dye=_Event<.5?float3(.51,.81,1.05):

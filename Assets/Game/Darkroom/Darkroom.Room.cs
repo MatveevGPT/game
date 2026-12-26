@@ -92,9 +92,9 @@ public abstract partial class DarkroomRuntime {
         for(int s=-1;s<=1;s+=2)Box(-1.6f,2.745f+s*.215f,2.847f,3.55f,.009f,.009f,brass,Metal);
         shelf=Group("Стеллаж • настоящее");
         Box(-2,1.2f,2.71f,1.98f,2.4f,.17f,"36241c",2,true);
+        Model("ArchiveCase",new(-2,0,2.52f),1,180);
         for(int j=0;j<5;j++){
             float y=.11f+j*.46f;
-            Box(-2,y,2.52f,2.05f,.055f,.51f,oak,2);
             for(int i=0;i<5;i++){
                 string c=new[]{"a37a43","8b3928","365350","d0b886","554536"}[(i+j*3)%5];
                 float x=-2.76f+i*.38f,h=.177f+(float)rng.NextDouble()*.193f;
@@ -135,10 +135,10 @@ public abstract partial class DarkroomRuntime {
             Rod(new(-2.61f,.22f+i*.91f,2.72f),new(-2.61f,.36f+i*.91f,2.72f),.026f,brass);
         door.SetActive(false);
         Group("Стойка выдачи");
-        Box(-1.65f,.43f,.13f,3.55f,.86f,.86f,"5c3726",2,true);
-        Box(-1.65f,.91f,.13f,3.7f,.1f,.98f,"b68d64",2,true);
-        for(int j=0;j<30;j++)Box(-3.33f+.115f*j,.45f,-.313f,.045f,.8f,.035f,"855039",2);
-        Box(-1.6f,.54f,-.36f,1.064f,.218f,.04f,"1d2626",2);Label("В Ы Д А Ч А",-1.6f,.54f,-.39f,.079f,"ac9772");
+        // Keep the playable footprint separate from the carved trim.
+        Box(-1.65f,.48f,.13f,3.7f,.96f,.98f,oak,2,true).GetComponent<Renderer>().enabled=false;
+        Model("Counter",new(-1.65f,0,.13f),1,180);
+        Label("В Ы Д А Ч А",-1.65f,.49f,-.339f,.061f,"c2a778");
         Group("Конверт");Tag(1,Box(-.57f,.972f,-.06f,.46f,.022f,.317f,"eedfbe",12));
         Box(-.57f,.984f,-.06f,.038f,.003f,.319f,"ac281b",12);
         Box(-.57f,.985f,-.06f,.464f,.002f,.021f,"8b1810",12);
@@ -153,7 +153,7 @@ public abstract partial class DarkroomRuntime {
             Box(3.84f,1.91f,z,.025f,.89f,.74f,ivory,30+j);
             Label("ОКТЯБРЬ    /    198"+(j+4),3.835f,1.381f,z,.053f,coal,90);
         }
-        Box(3.55f,.28f,-.35f,.75f,.55f,2.95f,"522421",0,true).GetComponent<Renderer>().enabled=false;
+        Box(3.476f,.418f,-.35f,.91f,.82f,2.95f,"522421",0,true).GetComponent<Renderer>().enabled=false;
         Group("02 • Красная комната");
         Box(2,.45f,6.41f,3.86f,.9f,.93f,"472725",2,true);
         Box(2,.94f,6.41f,3.85f,.09f,1,ivory,4);

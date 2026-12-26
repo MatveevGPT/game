@@ -81,10 +81,6 @@ public abstract partial class DarkroomRuntime {
             Rod(new(x,1.108f,-.14f),new(x,1.125f,-.14f),.055f,iron);
             Label("400",x,1.036f,-.195f,.035f,coal);
         }
-        for(int i=0;i<2;i++){
-            Rod(new(-3.49f,.877f+i*.071f,-.365f),new(.195f,.877f+i*.071f,-.365f),.01f,brass);
-            Box(-1.65f,.076f+i*.704f,-.344f,3.54f,.045f,.025f,iron,Metal);
-        }
         for(int i=0;i<6;i++)Box(-.13f,.964f+.006f*i,.18f,.32f,.005f,.39f,i%2==0?paper:"866448").transform.Rotate(0,7*i-18,0);
 
         SmallParts();
@@ -176,7 +172,13 @@ public abstract partial class DarkroomRuntime {
             Box(x,y,2.852f,.51f,.201f,.13f,(i+j)%3==0?"46524a":"38433e",Metal);
             Box(x,y,2.776f,.211f,.078f,.025f,brass,Metal);
             Box(x,y,2.76f,.183f,.055f,.012f,ivory);
-            Label((110+i+j*3).ToString(),x,y,2.752f,.048f,coal);
+            Label((110+i+j*3).ToString(),x,y,2.752f,.043f,coal);
+            for(int side=-1;side<=1;side+=2){
+                float end=x+side*.158f;
+                Rod(new(end,y,2.788f),new(end,y,2.75f),.018f,brass);
+                Rod(new(end,y,2.751f),new(end,y-.047f,2.721f),.009f,brass);
+            }
+            Rod(new(x-.16f,y-.047f,2.721f),new(x+.16f,y-.047f,2.721f),.012f,brass);
         }
         // Skirting, ventilator and exposed conduit.
         for(int s=-1;s<=1;s+=2){
