@@ -1,5 +1,6 @@
 # Blender 4.5 / metres / +Z up. Run from repository root with --background --factory-startup --python Tools/Marionettes.py.
 import bpy, math, random
+from contextlib import contextmanager
 from math import sin,cos,pi,tau
 from mathutils import Vector
 from pathlib import Path
@@ -11,6 +12,14 @@ teal='285153'; red='732627'; silk='c2a883'; eye='dfffca'
 def part(name):
  global key,vs,fs,ms
  key=name;vs=[];fs=[];ms=[]
+@contextmanager
+def moving(name):
+ global key,vs,fs,ms
+ outer=(key,vs,fs,ms)
+ part(name)
+ yield
+ finish()
+ key,vs,fs,ms=outer
 def finish():
  mesh=bpy.data.meshes.new(key);mesh.from_pydata(vs,[],fs)
  obj=bpy.data.objects.new(key,mesh);bpy.context.collection.objects.link(obj)
@@ -63,10 +72,14 @@ def optics(x,y,z,r,porcelain=False):
  ball((x,y+.018,z),(r*1.25,r*.65,r*1.16),black,32)
  for i,c in enumerate([aged if porcelain else brass,black,iron,brass]):
   hoop(x,y-.009*i,z,r*(1.17-.092*i),r*(1.09-.08*i),.011 if i==0 else .006,c)
- ball((x,y-.025,z),(.78*r,.72*r,.78*r),silk if porcelain else '151416',32)
- ball((x,y-.025-.68*r,z),(.395*r,.102*r,.41*r),black,24)
- ball((x,y-.026-.78*r,z),(.112*r,.043*r,.112*r),eye,16)
- ball((x-.018,y-.022-.74*r,z+.021),(.006,.005,.006),'ffecbf',10)
+ with moving('OpticL' if x<0 else 'OpticR'):
+  ball((x,y-.025,z),(.78*r,.72*r,.78*r),silk if porcelain else '151416',32)
+  ball((x,y-.025-.68*r,z),(.395*r,.102*r,.41*r),black,24)
+  ball((x,y-.026-.78*r,z),(.112*r,.043*r,.112*r),eye,16)
+  ball((x-.018,y-.022-.74*r,z+.021),(.006,.005,.006),'ffecbf',10)
+  hoop(x,y-.025-.773*r,z,.401*r,.407*r,.0018,aged if porcelain else iron)
+  for a in circle(24):
+   bar((x+.305*r*cos(a),y-.025-.763*r,z+.31*r*sin(a)),(x+.391*r*cos(a),y-.025-.761*r,z+.402*r*sin(a)),.0009,brass if a>3 else iron,5)
  for a in circle(9):
   ball((x+1.16*r*cos(a),y-.012,z+1.09*r*sin(a)),(.0038,.004,.0038),steel,8)
 def clockwork(x,y,z,r):
@@ -93,25 +106,28 @@ for s in [-1,1]:
  hose([(s*.195,-.083,1.54),(s*.14,-.147,1.48),(s*.19,-.144,1.419),(s*.09,-.167,1.308),(0,-.166,1.17)],.032,brass)
  hose([(s*.005,-.169,1.24),(s*.012,-.149,1),(s*.062,-.17,.82),(s*.136,-.15,.68)],.009,aged)
  for j in range(5):ball((s*.062,-.161,1.28-j*.077),(.019,.016,.02),brass)
- x=s*.133
- for a,b,r,c in [(0.063,.44,.047,iron),(.4,.96,.066,steel),(.198,.417,.027,brass)]:bar((x,.035,a),(x,0,b),r,c)
- for j in range(8):bar((x,0,.4+j*.023),(x,0,.413+j*.023),.083,iron)
- clockwork(x,-.045,.435,.075)
- ball((x,-.06,.079),(.105,.198,.077),iron,24)
- for j in range(3):bar((x+j*.054-.054,-.15,.062),(x+j*.076-.076,-.319,.042),.028,brass)
- a=(s*.299,0,1.437);b=(s*.399,.005,1.062);c=(s*.357,-.163,.741)
- ball(a,(.126,.133,.119),brass,24)
- hose([a,(s*.346,0,1.343),(s*.401,0,1.139),b],[.113,.137,.099,.063],teal,32)
- clockwork(b[0],-.055,b[2],.067)
- for j in [-1,1]:bar((b[0]+j*.035,0,b[2]),(c[0]+j*.034,c[1],c[2]),.019,steel)
- wire(a,c,.16,.012,black)
- ball(c,(.072,.053,.106),iron)
- for j in range(4):
-  tip=(c[0]+(j-1.5)*.043,-.208,.526+.012*abs(j-2))
-  mid=(tip[0],-.184,.618)
-  bar((c[0]+(j-1.5)*.032,-.17,.7),mid,.015,aged)
-  ball(mid,(.018,.018,.018),steel,10);bar(mid,tip,.012,brass)
-  bar(tip,(tip[0]-s*.016,-.257,.52),.009,steel)
+ with moving("LegL" if s<0 else "LegR"):
+  x=s*.133
+  for a,b,r,c in [(0.063,.44,.047,iron),(.4,.96,.066,steel),(.198,.417,.027,brass)]:bar((x,.035,a),(x,0,b),r,c)
+  for j in range(8):bar((x,0,.4+j*.023),(x,0,.413+j*.023),.083,iron)
+  clockwork(x,-.045,.435,.075)
+  ball((x,-.06,.079),(.105,.198,.077),iron,24)
+  for j in range(3):bar((x+j*.054-.054,-.15,.062),(x+j*.076-.076,-.319,.042),.028,brass)
+ with moving("ArmL" if s<0 else "ArmR"):
+  a=(s*.299,0,1.437);b=(s*.399,.005,1.062);c=(s*.357,-.163,.741)
+  ball(a,(.126,.133,.119),brass,24)
+  hose([a,(s*.346,0,1.343),(s*.401,0,1.139),b],[.113,.137,.099,.063],teal,32)
+  clockwork(b[0],-.055,b[2],.067)
+ with moving("WristL" if s<0 else "WristR"):
+  for j in [-1,1]:bar((b[0]+j*.035,0,b[2]),(c[0]+j*.034,c[1],c[2]),.019,steel)
+  wire(a,c,.16,.012,black)
+  ball(c,(.072,.053,.106),iron)
+  for j in range(4):
+   tip=(c[0]+(j-1.5)*.043,-.208,.526+.012*abs(j-2))
+   mid=(tip[0],-.184,.618)
+   bar((c[0]+(j-1.5)*.032,-.17,.7),mid,.015,aged)
+   ball(mid,(.018,.018,.018),steel,10);bar(mid,tip,.012,brass)
+   bar(tip,(tip[0]-s*.016,-.257,.52),.009,steel)
  for j in range(5):wire((s*(.056+j*.011),-.076,1.79),(s*.165,-.094,1.5),.09+j*.027,.006,red if j==2 else iron)
 for i in range(11):bar((0,0,1.55+i*.024),(0,0,1.573+i*.024),.078+.011*(i%2),brass if i%2 else iron)
 ruff(1.539,.262,silk)
@@ -127,6 +143,16 @@ for s in [-1,1]:
   hose([(s*(.027+i*.028),-.154,2.188),(s*(.068+i*.015),-.18,2.155),(s*(.051+i*.035),-.195,2.131),(s*(.086+i*.026),-.212,2.076)],.0025,iron,4)
  for j in range(7):
   ball((s*(.044+j*.018),-.213+.003*j,2.122-.005*j),(.006,.006,.006),brass,8)
+# Small riveted repair and branching fractures following the porcelain dome.
+for u,v in [(-.38,.2),(.18,.75),(.88,.16)]:
+ line=[]
+ for j in range(24):
+  a=u+.015*j+random.uniform(-.041,.041);b=v+.026*j
+  line.append((.2246*sin(a)*cos(b),-.037-.2086*cos(a)*cos(b),1.987+.2526*sin(b)))
+ hose(line,.00125,iron,5)
+ for j in [5,13,16]:
+  x,y,z=line[j]
+  hose([(x,y,z),(x-.012,y-.001,z+.004),(x-.014,y,z+.016)],.00093,iron,4)
 beak(False)
 finish()
 part('Mandible');beak(True);finish()
@@ -144,7 +170,8 @@ for s in [-1,1]:
  optics(.087*s,-.171,.015,.063,True)
  ball((s*.128,-.136,-.063),(.047,.031,.047),red,22)
  ball((s*.171,0,-.021),(.042,.072,.097),aged,20)
- hoop(s*.2,-.045,-.145,.048,.077,.009,brass)
+ with moving("RingL" if s<0 else "RingR"):
+  hoop(s*.2,-.045,-.145,.048,.077,.009,brass)
  for i in range(6):
   ball((s*(.164+i*.006),-.048+.025*i,.064+i*.021),(.044,.075,.107),black,16)
   hoop(s*.17,-.088+.013*i,.103,.069,.089,.009,iron)
@@ -175,4 +202,3 @@ for s in [-1,1]:
  clockwork(s*.145,-.097,-.083,.035)
 finish()
 export('Oracle')
-

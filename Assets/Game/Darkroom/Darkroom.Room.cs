@@ -65,8 +65,6 @@ public abstract partial class DarkroomRuntime {
             Box(s*3.94f,1.1f,0,.1f,.075f,6,oak,2);
             for(int j=0;j<20;j++)Box(s*3.93f,.52f,-2.9f+j*.31f,.04f,1.03f,.025f,coal);
         }
-        for(int i=0;i<13;i++)Box(0,3.08f,-3+i,8,.035f,.025f,"46443d");
-        for(int i=-3;i<=3;i++)Box(i,3.08f,3,.025f,.035f,12,"46443d");
         Box(0,1.55f,-3.12f,8,3.1f,.2f,"122030",5,true);
         var rng=new System.Random(504);
         for(int s=-1;s<=1;s+=2){
@@ -90,20 +88,25 @@ public abstract partial class DarkroomRuntime {
         Box(2,1.55f,7,4,3.1f,.15f,"947669",4,true);
         Box(-2,1.55f,9,4,3.1f,.18f,"fff5df",7,true);
         Box(2,1.55f,8,4,3.1f,.15f,coal,0,true);
-        Box(1.48f,2.62f,2.86f,1.55f,.29f,.08f,"78100a",6);
-        Label("ПРОЯВОЧНАЯ",1.48f,2.62f,2.8f,.132f,"ffe4c1");
+        Box(1.48f,2.62f,2.86f,1.55f,.29f,.08f,"561c16",12);
+        Label("ПРОЯВОЧНАЯ",1.48f,2.62f,2.8f,.102f,"cba88a");
         for(int s=-1;s<=1;s+=2)Box(1.48f+s*.74f,1.2f,2.9f,.09f,2.42f,.18f,coal);
         Box(1.47f,2.38f,2.91f,1.55f,.036f,.23f,red,9);
-        Box(-1.6f,2.74f,2.885f,3.76f,.57f,.06f,"1e3534");
-        Label("Ф О Т О    /    2 4",-1.6f,2.76f,2.84f,.304f,"fff0bd");
+        Box(-1.6f,2.74f,2.885f,3.76f,.57f,.06f,"24302e",2);
+        Label("Ф О Т О А Т Е Л Ь Е",-1.79f,2.741f,2.84f,.158f,"b9ab8e");
+        for(int s=-1;s<=1;s+=2)Box(-1.6f,2.745f+s*.215f,2.847f,3.55f,.009f,.009f,brass,Metal);
         shelf=Group("Стеллаж • настоящее");
-        Box(-2,1.2f,2.73f,1.98f,2.4f,.42f,"36241c",2,true);
+        Box(-2,1.2f,2.71f,1.98f,2.4f,.17f,"36241c",2,true);
+        Model("ArchiveCase",new(-2,0,2.52f),1,180);
         for(int j=0;j<5;j++){
             float y=.11f+j*.46f;
-            Box(-2,y,2.46f,2.05f,.055f,.32f,oak,2);
             for(int i=0;i<5;i++){
                 string c=new[]{"a37a43","8b3928","365350","d0b886","554536"}[(i+j*3)%5];
-                float x=-2.76f+i*.38f,h=.22f+(float)rng.NextDouble()*.16f;
+                float x=-2.76f+i*.38f,h=.177f+(float)rng.NextDouble()*.193f;
+                if((j==3&&i==2)||(j==1&&i==0)||(j==4&&i==4)){
+                    Albums(x,y+.028f,2.43f,j);
+                    continue;
+                }
                 Box(x,y+h/2+.03f,2.43f,.34f,h,.27f,c,12);
                 Box(x,y+.084f,2.292f,.34f,.023f,.013f,j%2==0?brass:ivory);
                 Ticket(101+j*5+i,x,y+.15f,2.293f);
@@ -114,25 +117,39 @@ public abstract partial class DarkroomRuntime {
         Tag(4,shelf.transform.GetChild(0).gameObject);
         door=Group("Дверь • отпечаток");
         Tag(5,Box(-2,1.2f,2.87f,1.4f,2.4f,.12f,"172827",2,true));
-        for(int s=-1;s<=1;s+=2)Box(-2+s*.68f,1.21f,2.78f,.07f,2.45f,.13f,red,7);
-        Box(-2,2.4f,2.76f,1.4f,.05f,.1f,red,7);
-        Box(-2,.045f,2.78f,1.4f,.07f,.06f,ivory,9);
-        Box(-1.52f,1.01f,2.73f,.12f,.12f,.13f,"ecc479",0,false,PrimitiveType.Sphere);
-        Label("0 4",-2,1.68f,2.79f,.26f,ivory);
+        // Worn padded archive door, brass number plate, angled lever and keyhole.
+        for(int s=-1;s<=1;s+=2){
+            Box(-2+s*.68f,1.21f,2.78f,.094f,2.45f,.13f,"4e3221",2);
+            Box(-2+s*.621f,1.18f,2.73f,.011f,2.36f,.02f,"a02315",6);
+            Box(-2+s*.53f,1.19f,2.8f,.031f,2.18f,.04f,"856044",Metal);
+        }
+        foreach(float y in new[]{.114f,1.24f,2.27f})
+            Box(-2,y,2.8f,1.06f,.031f,.04f,"856044",Metal);
+        Box(-2,2.4f,2.76f,1.46f,.11f,.1f,oak,2);
+        Box(-2,.021f,2.78f,1.28f,.028f,.06f,"da8550",6);
+        Box(-2,1.7f,2.77f,.468f,.318f,.072f,brass,Metal);
+        Box(-2,1.7f,2.727f,.432f,.284f,.018f,"43211b",Vinyl);
+        Label("0 4",-2,1.7f,2.712f,.189f,ivory);
+        for(int s=-1;s<=1;s+=2)
+            Rod(new(-2+s*.184f,1.7f,2.72f),new(-2+s*.184f,1.7f,2.709f),.011f,brass);
+        Box(-1.54f,1,2.764f,.092f,.26f,.09f,brass,Metal);
+        Rod(new(-1.54f,.95f,2.726f),new(-1.54f,.95f,2.713f),.017f,coal);
+        Rod(new(-1.54f,1.07f,2.735f),new(-1.54f,1.07f,2.63f),.028f,brass);
+        Rod(new(-1.54f,1.07f,2.63f),new(-1.72f,1.06f,2.63f),.024f,brass);
+        for(int i=0;i<3;i++)
+            Rod(new(-2.61f,.22f+i*.91f,2.72f),new(-2.61f,.36f+i*.91f,2.72f),.026f,brass);
         door.SetActive(false);
         Group("Стойка выдачи");
-        Box(-1.65f,.43f,.13f,3.55f,.86f,.86f,"5c3726",2,true);
-        Box(-1.65f,.91f,.13f,3.7f,.1f,.98f,"b68d64",2,true);
-        for(int j=0;j<30;j++)Box(-3.33f+.115f*j,.45f,-.313f,.045f,.8f,.035f,"855039",2);
-        Box(-1.6f,.54f,-.36f,1.44f,.38f,.04f,"1d2626");Label("В Ы Д А Ч А",-1.6f,.54f,-.39f,.15f,ivory);
-        Group("Конверт");Tag(1,Box(-.57f,.984f,-.06f,.53f,.044f,.36f,"ffe3a1",5));
-        Box(-.57f,1.011f,-.06f,.06f,.012f,.36f,"bf301a");
-        Group("Касса");Box(-1.35f,1.055f,.1f,.56f,.2f,.43f,"423d33");
-        for(int i=0;i<5;i++)for(int j=0;j<4;j++)Box(-1.52f+i*.079f,1.164f,-.04f+j*.072f,.06f,.028f,.05f,i==4?"c94821":ivory);
-        Box(-1.35f,1.26f,.26f,.55f,.24f,.13f,"b5ac8d");Box(-1.35f,1.27f,.185f,.41f,.126f,.03f,"0c2723");
-        Label("  04.00",-1.35f,1.27f,.162f,.088f,mint);
-        for(int i=0;i<2;i++)Box(-1.5f+i,2.79f,.12f,.013f,.62f,.014f,coal);
-        Box(-1,2.46f,.12f,2.4f,.105f,.36f,"44413a");Box(-1,2.399f,.12f,2.3f,.028f,.31f,"fff0bd",8);
+        // Keep the playable footprint separate from the carved trim.
+        Box(-1.65f,.48f,.13f,3.7f,.96f,.98f,oak,2,true).GetComponent<Renderer>().enabled=false;
+        Model("Counter",new(-1.65f,0,.13f),1,180);
+        Label("В Ы Д А Ч А",-1.65f,.49f,-.339f,.061f,"c2a778");
+        Group("Конверт");Tag(1,Box(-.57f,.972f,-.06f,.46f,.022f,.317f,"eedfbe",12));
+        Box(-.57f,.984f,-.06f,.038f,.003f,.319f,"ac281b",12);
+        Box(-.57f,.985f,-.06f,.464f,.002f,.021f,"8b1810",12);
+        Rod(new(-.57f,.986f,-.06f),new(-.57f,.997f,-.06f),.032f,"7a1913",Glass);
+        for(int s=-1;s<=1;s+=2)Rod(new(-.57f+s*.228f,.983f,.098f),new(-.57f,.983f,-.094f),.0014f,"69533a",12);
+        CeilingAndDesk();
         // Archival prints
         for(int j=0;j<3;j++){
             float z=-1.52f+j*1.52f;
@@ -141,25 +158,27 @@ public abstract partial class DarkroomRuntime {
             Box(3.84f,1.91f,z,.025f,.89f,.74f,ivory,30+j);
             Label("ОКТЯБРЬ    /    198"+(j+4),3.835f,1.381f,z,.053f,coal,90);
         }
-        Box(3.55f,.28f,-.35f,.75f,.55f,2.95f,"522421",0,true).GetComponent<Renderer>().enabled=false;
+        Box(3.476f,.418f,-.35f,.91f,.82f,2.95f,"522421",0,true).GetComponent<Renderer>().enabled=false;
         Group("02 • Красная комната");
         Box(2,.45f,6.41f,3.86f,.9f,.93f,"472725",2,true);
         Box(2,.94f,6.41f,3.85f,.09f,1,ivory,4);
-        Tag(3,Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"978a70",13,true));
-        Box(2.23f,1.67f,6.32f,1.37f,.09f,.76f,coal);
+        Tag(3,Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"4e605d",44,true));
+        Box(2.23f,1.67f,6.32f,1.36f,.063f,.76f,iron,Metal);
         Box(2.23f,1.25f,5.937f,1.11f,.144f,.035f,"130e11");
         Box(2.23f,1.145f,5.77f,1.06f,.04f,.39f,coal);
         sheet=Box(2.22f,1.2f,5.95f,.42f,.02f,.39f,ivory,5).transform;
-        Box(2.73f,1.5f,5.92f,.049f,.05f,.04f,mint,7);
-        Label("ПЕЧАТЬ    /    04",2.15f,1.49f,5.93f,.067f,ivory);
-        for(int j=0;j<5;j++)Bottle(.39f+.205f*j,.99f,6.32f,coal,1.1f+j*.15f);
+        Box(2.722f,1.505f,5.894f,.024f,.024f,.014f,mint,7);
+        Label("ФОТОПРЕСС   04",2.16f,1.49f,5.897f,.040f,"cfbfa2");
+        for(int j=0;j<5;j++)Bottle(.394f+.201f*j,.99f,6.39f+.072f*Mathf.Cos(j*5),coal,1.36f+.2f*Mathf.Cos(j*2.31f));
         strip=Box(2.15f,2.64f,6.81f,2.5f,.12f,.13f,"4e1b14",5).GetComponent<Renderer>();
         Box(2,2.28f,5.95f,3.9f,.008f,.008f,coal);
         for(int i=0;i<9;i++){
             float x=.32f+i*.42f;
-            Box(x,2.09f,5.946f,.3f,.39f,.018f,"f0c4ae");
-            Box(x,2.12f,5.932f,.257f,.28f,.012f,ivory,20+i);
-            Box(x,2.28f,5.9f,.03f,.095f,.035f,oak);
+            float angle=6*Mathf.Sin(2.61f*i+.5f);
+            float offset=.01f*Mathf.Sin(i);
+            Box(x,2.09f+offset,5.946f,.3f,.39f,.01f,"f0c4ae").transform.Rotate(0,0,angle);
+            Box(x,2.12f+offset,5.938f,.257f,.28f,.008f,ivory,20+i).transform.Rotate(0,0,angle);
+            Box(x,2.28f,5.931f,.029f,.092f,.029f,oak,2).transform.Rotate(0,0,angle*.5f);
         }
         Tag(2,Box(.16f,1.41f,4.36f,.15f,.52f,.37f,"8e8573",0,true));
         Box(.257f,1.39f,4.36f,.09f,.23f,.16f,red,7);
@@ -173,7 +192,7 @@ public abstract partial class DarkroomRuntime {
         Box(-.69f,1.48f,7.36f,1.36f,2.96f,.15f,"382c29",2,true);
         Fittings();
         person=Group("Незнакомец");
-        DressVisitor();
+        visitorModel=Model("Archivist",Vector3.zero,1,180);
         person.transform.rotation=Quaternion.Euler(0,-28,0);
         person.transform.position=new(-2,0,2.1f);person.SetActive(false);
     }
