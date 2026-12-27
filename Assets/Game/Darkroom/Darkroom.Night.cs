@@ -12,20 +12,20 @@ public abstract partial class DarkroomRuntime {
     }
     void LoadBake(){
         var bytes=Resources.Load<TextAsset>(night+"Lighting");
-        if(!bytes || bytes.bytes.Length!=512*256*8*2)return;
-        baked=new Texture2D(512,2048,TextureFormat.RHalf,false,true){filterMode=FilterMode.Point};
+        if(!bytes || bytes.bytes.Length!=512*256*10*2)return;
+        baked=new Texture2D(512,2560,TextureFormat.RHalf,false,true){filterMode=FilterMode.Point};
         baked.LoadRawTextureData(bytes.bytes);
         baked.Apply(false,true);
         var field=Resources.Load<TextAsset>(night+"Contact");
-        if(!field||field.bytes.Length!=128*50*160)return;
-        contactVolume=new Texture3D(128,50,160,TextureFormat.R8,false){
+        if(!field||field.bytes.Length!=128*50*192)return;
+        contactVolume=new Texture3D(128,50,192,TextureFormat.R8,false){
             wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
         };
         contactVolume.SetPixelData(field.bytes,0);
         contactVolume.Apply(false,true);
         var bounce=Resources.Load<TextAsset>(night+"Bounce");
-        if(!bounce||bounce.bytes.Length!=64*25*80*4)return;
-        indirectVolume=new Texture3D(64,25,80,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
+        if(!bounce||bounce.bytes.Length!=64*25*96*4)return;
+        indirectVolume=new Texture3D(64,25,96,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
             UnityEngine.Experimental.Rendering.TextureCreationFlags.None){
             wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
         };
@@ -105,6 +105,7 @@ public abstract partial class DarkroomRuntime {
             }
             r.sharedMaterials=slots;
         }
+        if(key=="Archivist")Apron(obj.transform);
         return obj.transform;
     }
     Transform fan;

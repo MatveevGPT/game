@@ -57,7 +57,7 @@ public abstract partial class DarkroomRuntime {
     }
     void BuildRoom(){
         Group("01 • Салон");
-        Box(0,-.1f,3,8.2f,.2f,12.4f,"907d68",1,true);
+        Box(0,-.1f,3,8.2f,.2f,12.4f,"907d68",1,true).layer=FloorLayer;
         Box(0,3.2f,3,8.2f,.2f,12.4f,"938d7a",13,true);
         for(int s=-1;s<=1;s+=2){
             Box(s*4.08f,1.55f,3,.16f,3.1f,12.2f,"a48b6b",3,true);
@@ -86,7 +86,7 @@ public abstract partial class DarkroomRuntime {
         Box(0,2.755f,3,8,.69f,.14f,"79634e",3,true);
         Box(0,1.5f,6,.16f,3,5.95f,coal,0,true);
         Box(2,1.55f,7,4,3.1f,.15f,"947669",4,true);
-        Box(-2,1.55f,9,4,3.1f,.18f,"fff5df",7,true);
+        Box(-2,1.55f,9,4,3.1f,.18f,plaster,13,true);
         Box(2,1.55f,8,4,3.1f,.15f,coal,0,true);
         Box(1.48f,2.62f,2.86f,1.55f,.29f,.08f,"561c16",12);
         Label("ПРОЯВОЧНАЯ",1.48f,2.62f,2.8f,.102f,"cba88a");
@@ -107,10 +107,10 @@ public abstract partial class DarkroomRuntime {
                     Albums(x,y+.028f,2.43f,j);
                     continue;
                 }
-                Box(x,y+h/2+.03f,2.43f,.34f,h,.27f,c,12);
+                Bevel(Box(x,y+h/2+.03f,2.43f,.34f,h,.27f,c,12));
                 Box(x,y+.084f,2.292f,.34f,.023f,.013f,j%2==0?brass:ivory);
                 Ticket(101+j*5+i,x,y+.15f,2.293f);
-                Box(x,y+h+.025f,2.43f,.35f,.036f,.295f,coal);
+                Bevel(Box(x,y+h+.025f,2.43f,.35f,.036f,.295f,coal));
 
             }
         }
@@ -162,14 +162,14 @@ public abstract partial class DarkroomRuntime {
         Group("02 • Красная комната");
         Box(2,.45f,6.41f,3.86f,.9f,.93f,"472725",2,true);
         Box(2,.94f,6.41f,3.85f,.09f,1,ivory,4);
-        Tag(3,Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"4e605d",44,true));
-        Box(2.23f,1.67f,6.32f,1.36f,.063f,.76f,iron,Metal);
+        Tag(3,Bevel(Box(2.23f,1.32f,6.32f,1.32f,.68f,.74f,"4e605d",44,true)));
+        Bevel(Box(2.23f,1.67f,6.32f,1.36f,.063f,.76f,iron,Metal));
         Box(2.23f,1.25f,5.937f,1.11f,.144f,.035f,"130e11");
         Box(2.23f,1.145f,5.77f,1.06f,.04f,.39f,coal);
         sheet=Box(2.22f,1.2f,5.95f,.42f,.02f,.39f,ivory,5).transform;
         Box(2.722f,1.505f,5.894f,.024f,.024f,.014f,mint,7);
         Label("ФОТОПРЕСС   04",2.16f,1.49f,5.897f,.040f,"cfbfa2");
-        for(int j=0;j<5;j++)Bottle(.394f+.201f*j,.99f,6.39f+.072f*Mathf.Cos(j*5),coal,1.36f+.2f*Mathf.Cos(j*2.31f));
+        for(int j=0;j<5;j++)Bottle(.294f+.23f*j,.99f,6.76f+.036f*Mathf.Cos(j*5),"412617",1.24f+.28f*Mathf.Cos(j*2.31f));
         strip=Box(2.15f,2.64f,6.81f,2.5f,.12f,.13f,"4e1b14",5).GetComponent<Renderer>();
         Box(2,2.28f,5.95f,3.9f,.008f,.008f,coal);
         for(int i=0;i<9;i++){
@@ -183,13 +183,10 @@ public abstract partial class DarkroomRuntime {
         Tag(2,Box(.16f,1.41f,4.36f,.15f,.52f,.37f,"8e8573",0,true));
         Box(.257f,1.39f,4.36f,.09f,.23f,.16f,red,7);
         Label("СВЕТ",.25f,1.83f,4.36f,.11f,ivory,-90);
-        for(int i=0;i<5;i++){
-            float z=3.55f+i*1.14f;
-            Box(-2,2.78f,z,3.94f,.038f,.065f,"fee6c2",8);
-            for(int s=-1;s<=1;s+=2)Box(-2+s*1.84f,1.4f,z,.15f,2.8f,.14f,coal);
-        }
         // The last bay masks the visitor's exit from the corridor.
         Box(-.69f,1.48f,7.36f,1.36f,2.96f,.15f,"382c29",2,true);
+        Passage();
+        Washbasin();
         Fittings();
         person=Group("Незнакомец");
         visitorModel=Model("Archivist",Vector3.zero,1,180);

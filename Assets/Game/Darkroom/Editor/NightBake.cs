@@ -26,6 +26,7 @@ public static class NightBake {
             if(f.name=="Opaline"||f.name=="Rotor"||f.transform.parent.name=="Opaline"||f.transform.parent.name=="Rotor")continue;
             var r=f.GetComponent<MeshRenderer>();
             if(!r || !r.enabled || f.GetComponent<TextMesh>() || !f.sharedMesh)continue;
+            if(r.sharedMaterial.HasProperty("_Kind") && r.sharedMaterial.GetFloat("_Kind")==53)continue;
             var mesh=f.sharedMesh;
             var v=mesh.vertices;var t=mesh.triangles;
             file.Write(v.Length);file.Write(t.Length);

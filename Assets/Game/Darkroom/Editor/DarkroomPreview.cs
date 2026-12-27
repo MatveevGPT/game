@@ -66,7 +66,7 @@ public static class DarkroomPreview {
             throw;
         }
     }
-    static void Close(){
+    internal static void Close(){
         if(room)room.ReleaseEditorInterior();
         room=null;
         if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
@@ -95,6 +95,10 @@ public static class DarkroomPreview {
     static void Upholstery()=>Look(new(1.31f,1.22f,-.48f),14,84);
     [MenuItem("Darkroom/View/Lab")]
     static void Lab()=>Look(new(2.12f,1.61f,3.8f),6,1);
+    [MenuItem("Darkroom/View/Archive")]
+    static void Archive()=>Look(new(-2.01f,1.59f,3.23f),5,0);
+    [MenuItem("Darkroom/View/Basin")]
+    static void Basin()=>Look(new(.82f,1.64f,5.46f),32,-2);
     static void Look(Vector3 position,float pitch,float yaw){
         if(!Available)return;
         if(!room){SessionState.SetBool(Key,true);Refresh();}
@@ -111,7 +115,7 @@ public static class DarkroomPreview {
         if(!room || !Available || PrefabStageUtility.GetCurrentPrefabStage()!=null)return;
         if(Event.current.type==EventType.Repaint)room.PreviewEye(view.camera.transform.position);
         Handles.BeginGUI();
-        GUILayout.BeginArea(new Rect(55,10,668,32));
+        GUILayout.BeginArea(new Rect(55,10,790,32));
         GUILayout.BeginHorizontal(EditorStyles.toolbar);
         if(GUILayout.Button("Зал",EditorStyles.toolbarButton))Hall();
         if(GUILayout.Button("Стойка",EditorStyles.toolbarButton))Desk();
@@ -119,6 +123,8 @@ public static class DarkroomPreview {
         if(GUILayout.Button("Фасад",EditorStyles.toolbarButton))Casework();
         if(GUILayout.Button("Диван",EditorStyles.toolbarButton))Upholstery();
         if(GUILayout.Button("Лаборатория",EditorStyles.toolbarButton))Lab();
+        if(GUILayout.Button("Мойка",EditorStyles.toolbarButton))Basin();
+        if(GUILayout.Button("Архив",EditorStyles.toolbarButton))Archive();
         if(GUILayout.Button("Обновить",EditorStyles.toolbarButton))EditorApplication.delayCall+=Refresh;
         if(GUILayout.Button("Показ · 5 скримеров",EditorStyles.toolbarButton))EditorApplication.delayCall+=Watch;
         if(GUILayout.Button("×",EditorStyles.toolbarButton))EditorApplication.delayCall+=Toggle;
