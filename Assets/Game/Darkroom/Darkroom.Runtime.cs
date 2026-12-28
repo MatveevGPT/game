@@ -31,7 +31,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         return cam;
     }
     void CreateInterior(){
-        font=Resources.Load<Font>(night+"russoone");
+        font=Resources.Load<Font>(night+"PTSerif");
         if(!font)font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         letters=new Material(Resources.Load<Shader>("Letter"));
         LoadBake();
@@ -188,6 +188,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         Shader.SetGlobalVector("_Eye",pos);Shader.SetGlobalVector("_Beam",new Vector4(fw.x,fw.y,fw.z,torch&&!printing?1:0));
         letters.mainTexture=font.material.mainTexture;
         Shader.SetGlobalFloat("_LabPower",phase>=3?1:0);
+        Shader.SetGlobalFloat("_EnvelopeTaken",phase>=2?1:0);
         Shader.SetGlobalFloat("_Fault",phase>=5?.74f:phase==4?.31f:0);
         tape.SetFloat("_Amount",effects?1:0);tape.SetFloat("_Rip",rip);
     }
@@ -203,7 +204,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         Mechanical(phase switch{0=>"foley",3=>"motor",4=>"impact",_=>"click"},targets[phase][0].position,.58f);
         if(phase<=2)Cue(phase);
         switch(phase){
-            case 0:sign.SetActive(false);parent=transform;Label("ЗАКРЫТО",0,1.6f,-2.75f,.146f,ivory,180);break;
+            case 0:sign.SetActive(false);parent=transform;Label("Закрыто",0,1.6f,-2.75f,.146f,ivory,180);break;
             case 1:targets[1][0].parent.gameObject.SetActive(false);break;
             case 2:strip.sharedMaterial=Finish(red,8);targets[2][0].GetComponent<Renderer>().sharedMaterial=Finish(red,6);break;
             case 3:StartCoroutine(Print());return;
@@ -243,6 +244,7 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         if(!Application.isPlaying && !body)return;
         Shader.SetGlobalFloat("_Panic",0);
         Shader.SetGlobalFloat("_RotorAngle",0);
+        Shader.SetGlobalFloat("_EnvelopeTaken",0);
         Shader.SetGlobalTexture("_FloorView",null);
         Shader.SetGlobalVector("_Visitor",Vector4.zero);
         if(mirror)mirror.targetTexture=null;
@@ -268,19 +270,19 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         if(width>w)textStyle.fontSize=Mathf.Max(10,Mathf.FloorToInt(size*w/width));
         var r=new Rect(x,y,w,size*1.55f);
         textStyle.normal.textColor=new Color(0,0,0,.92f);GUI.Label(r,s,textStyle);
-        r.y-=2;textStyle.normal.textColor=Col(color);GUI.Label(r,s,textStyle);
+        r.y-=1;textStyle.normal.textColor=Col(color);GUI.Label(r,s,textStyle);
     }
     void OnGUI(){
         if(Event.current.type!=EventType.Repaint||!body)return;
-        textStyle??=new GUIStyle(GUI.skin.label){font=Resources.Load<Font>(night+"ibmplexmono"),padding=new RectOffset()};
+        textStyle??=new GUIStyle(GUI.skin.label){font=Resources.Load<Font>(night+"SourceSans"),padding=new RectOffset()};
         float scale=Screen.height/720f,W=Screen.width/scale,C=W/2;
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         var dark=new Color(.015f,.012f,.02f,.81f);
         if(paused||phase==7){
             RectFill(0,0,W,720,dark);
-            Txt(phase==7?"НА СНИМКЕ НАС ДВОЕ":"П Р О Я В О Ч Н А Я",0,232,W,42);
+            Txt(phase==7?"На снимке нас двое":"Проявочная",0,232,W,42);
             Txt(phase==7?"04  /  Негатив оставлен в архиве":"WASD   идти     Shift   бег     E   действие     F   фонарик",0,326,W,21);
-            Txt(phase==7?"R   ещё раз     Q   выйти":"Tab   снимки     V   VHS     H   интерфейс",0,375,W,18,mint);
+            Txt(phase==7?"R   ещё раз     Q   выйти":"Tab   снимки     V   плёнка     H   интерфейс",0,375,W,18,mint);
             if(phase!=7)Txt("Esc   вернуться      R   сначала      Q   выход",0,482,W,18);
             if(paused)Txt("M   /   Громкость испугов   "+(scareVolume==0?"выкл":scareVolume<.4f?"тихо":"обычно"),0,539,W,16,"bcb397");
             return;
@@ -296,17 +298,14 @@ public abstract partial class DarkroomRuntime : MonoBehaviour {
         }
         if(watching)Txt("АВТОПОКАЗ   /   Esc  остановить",0,17,W,15,mint);
         if(hidden)return;
-        RectFill(28,26,6,6,effects?Col("ff6552"):Color.gray);
-        Txt((effects?"REC":"RAW")+"    23 : "+(47+(int)elapsed/60)%60+" : "+((int)elapsed%60).ToString("00"),45,17,200,16,"faf1dc",TextAnchor.MiddleLeft);
-
-        RectFill(C-2,358,4,4,Color.white);
+        RectFill(C-1,359,2,2,new Color(1,1,1,.48f));
         string task=tasks[phase]+(phase==3?"   "+prints.Count+" / 3":"");
-        RectFill(24,653,2,27,Col("e2ae69"));
-        Txt(task,42,652,505,18,"fff4d3",TextAnchor.MiddleLeft);
-        if(W>1040 && elapsed<16)Txt("F свет    V VHS    Tab фото    Esc меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
+
+        Txt(task,42,652,505,17,"e3dece",TextAnchor.MiddleLeft);
+        if(W>1040 && elapsed<16)Txt("F свет    V плёнка    Tab фото    Esc меню",W-470,662,441,16,"ede5d8",TextAnchor.MiddleRight);
         if(printing||Near()){
-            RectFill(C-192,467,384,47,dark);
-            Txt(printing?"Идёт печать…":"[ E ]    "+actions[phase],0,475,W,20,mint);
+
+            Txt(printing?"Идёт печать…":"E     "+actions[phase],0,475,W,18,"eee9dc");
         }
         if(phase==0&&elapsed<10)Txt("WASD   движение     Shift   бег     Мышь   обзор",42,621,504,15,"e6d9c2",TextAnchor.MiddleLeft);
     }

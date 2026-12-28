@@ -12,7 +12,7 @@ while b:=src.read(8):
 tree=BVHTree.FromPolygons(v,t,all_triangles=True)
 lights=[(-1.94,2.40,.45),(-2.51,1.52,-.12),(3.24,1.83,2.59),(1.55,2.40,1.06),(-1.85,2.44,2.08),(2.3,2.38,5.63),(1.54,2.23,-2.54),(-2.73,1.74,-2.62)]
 lights.extend([(-2.83,2.13,4.66),(-1.78,2.31,7.91)])
-w,h=512,256
+w,h=1024,512
 dirs=[(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat)) for y in range(h) for lat in [((y+.5)/h-.5)*pi] for x in range(w) for lon in [((x+.5)/w-.5)*2*pi]]
 data=bytearray()
 for pt in lights:
@@ -84,7 +84,7 @@ for z in range(nz):
   diff=np.clip(-np.sum(delta*norm,axis=1)/r,0,1)
   tx=((np.arctan2(delta[:,0],delta[:,2])/(2*pi)+.5)*w).astype(int)%w
   ty=np.clip(((np.arcsin(np.clip(delta[:,1]/r,-1,1))/pi+.5)*h).astype(int),0,h-1)
-  visible=(atlas[lid,ty,tx]+.04+.012*r>=r)
+  visible=(atlas[lid,ty,tx]+.016+.006*r>=r)
   intensity=visible*diff/(1+r*r*emission[lid][3])
   flux+=intensity[:,None]*np.array(emission[lid][:3],np.float32)
  contribution=flux*albedo[chunk[:,1].astype(int)]/(1+.08*chunk[:,8,None]**2)

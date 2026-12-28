@@ -117,9 +117,6 @@ public abstract partial class DarkroomRuntime {
         for(int j=0;j<=5;j++)
             Box(-2,.67f+j*.36f,8.834f,.97f,j==0||j==5?.084f:.027f,.082f,"716453",2);
         Box(-2,.61f,8.805f,1.143f,.084f,.206f,paint,Lacquer);
-        Bottle(-2.83f,0,8.42f,"3c432c",1.17f);
-        Bottle(-2.67f,0,8.55f,"432817",.91f);
-        Bottle(-2.71f,0,8.27f,"362215",.68f);
         SmallParts();
     }
 
