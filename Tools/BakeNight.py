@@ -11,7 +11,8 @@ while b:=src.read(8):
  t.extend((x+base,y+base,z+base) for x,y,z in struct.iter_unpack('<iii',src.read(m*4)))
 tree=BVHTree.FromPolygons(v,t,all_triangles=True)
 lights=[(-1.94,2.40,.45),(-2.51,1.52,-.12),(3.24,1.83,2.59),(1.55,2.40,1.06),(-1.85,2.44,2.08),(2.3,2.38,5.63),(1.54,2.23,-2.54),(-2.73,1.74,-2.62)]
-w,h=512,256
+lights.extend([(-2.83,2.13,4.66),(-1.78,2.31,7.91)])
+w,h=1024,512
 dirs=[(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat)) for y in range(h) for lat in [((y+.5)/h-.5)*pi] for x in range(w) for lon in [((x+.5)/w-.5)*2*pi]]
 data=bytearray()
 for pt in lights:
@@ -23,7 +24,7 @@ Path("Assets/Game/Darkroom/Resources/Night/Lighting.bytes").write_bytes(data)
 # The open fraction of a short sphere of rays, in Unity world axes. Use a
 # continuous volume so contacts also work on bevels and imported mechanisms.
 # 62.5 mm voxels, 16 directions. Exclude the moving shelf in-game once it opens.
-width,height,depth=128,50,160
+width,height,depth=128,50,192
 volume=bytearray()
 directions=[]
 for i in range(16):
@@ -52,11 +53,12 @@ import numpy as np
 records=list(struct.iter_unpack('<i3f',Path("Builds/Reflectance.bin").read_bytes()))
 albedo=np.repeat(np.asarray([r[1:] for r in records],np.float32),[r[0] for r in records],axis=0)
 assert len(albedo)==len(t)
-atlas=np.frombuffer(data,dtype='<f2').astype(np.float32).reshape((8,h,w))
-emission=[(2.69,2.53,2.35,1.91),(2.57,1.71,.89,8.65),(.53,.43,.33,3.12),
-          (1.87,1.93,2.04,2.37),(.31,.285,.255,4.4),(3.61,.206,.091,1.09),
-          (.14,.52,.86,.74),(.17,.48,.89,.82)]
-nx,ny,nz=64,25,80
+atlas=np.frombuffer(data,dtype='<f2').astype(np.float32).reshape((len(lights),h,w))
+emission=[(2.45,2.21,1.72,3.8),(4.1,2.67,1.33,9.5),(.74,.67,.47,4.2),
+          (.18,.21,.23,3.6),(.27,.26,.195,4.4),(4.73,.34,.127,2.05),
+          (.35,.65,.95,1.1),(.26,.53,.76,1.3),
+          (3.2,3.14,2.58,4.8),(2.76,2.32,1.58,4.2)]
+nx,ny,nz=64,25,96
 bounce=np.zeros((nz,ny,nx,3),dtype=np.float32)
 samples=32
 rays=[]
@@ -82,7 +84,7 @@ for z in range(nz):
   diff=np.clip(-np.sum(delta*norm,axis=1)/r,0,1)
   tx=((np.arctan2(delta[:,0],delta[:,2])/(2*pi)+.5)*w).astype(int)%w
   ty=np.clip(((np.arcsin(np.clip(delta[:,1]/r,-1,1))/pi+.5)*h).astype(int),0,h-1)
-  visible=(atlas[lid,ty,tx]+.04+.012*r>=r)
+  visible=(atlas[lid,ty,tx]+.016+.006*r>=r)
   intensity=visible*diff/(1+r*r*emission[lid][3])
   flux+=intensity[:,None]*np.array(emission[lid][:3],np.float32)
  contribution=flux*albedo[chunk[:,1].astype(int)]/(1+.08*chunk[:,8,None]**2)

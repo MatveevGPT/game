@@ -12,20 +12,20 @@ public abstract partial class DarkroomRuntime {
     }
     void LoadBake(){
         var bytes=Resources.Load<TextAsset>(night+"Lighting");
-        if(!bytes || bytes.bytes.Length!=512*256*8*2)return;
-        baked=new Texture2D(512,2048,TextureFormat.RHalf,false,true){filterMode=FilterMode.Point};
+        if(!bytes || bytes.bytes.Length!=1024*512*10*2)return;
+        baked=new Texture2D(1024,5120,TextureFormat.RHalf,false,true){filterMode=FilterMode.Point};
         baked.LoadRawTextureData(bytes.bytes);
         baked.Apply(false,true);
         var field=Resources.Load<TextAsset>(night+"Contact");
-        if(!field||field.bytes.Length!=128*50*160)return;
-        contactVolume=new Texture3D(128,50,160,TextureFormat.R8,false){
+        if(!field||field.bytes.Length!=128*50*192)return;
+        contactVolume=new Texture3D(128,50,192,TextureFormat.R8,false){
             wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
         };
         contactVolume.SetPixelData(field.bytes,0);
         contactVolume.Apply(false,true);
         var bounce=Resources.Load<TextAsset>(night+"Bounce");
-        if(!bounce||bounce.bytes.Length!=64*25*80*4)return;
-        indirectVolume=new Texture3D(64,25,80,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
+        if(!bounce||bounce.bytes.Length!=64*25*96*4)return;
+        indirectVolume=new Texture3D(64,25,96,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
             UnityEngine.Experimental.Rendering.TextureCreationFlags.None){
             wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
         };
@@ -46,7 +46,7 @@ public abstract partial class DarkroomRuntime {
     }
     void Surface(Material mat,int kind){
         string key=kind switch{
-            1=>"old_linoleum_flooring_01",2 or 46=>"american_walnut_veneer",
+            1=>"herringbone_parquet",4 or 10 or 11 or 12 or 41 or 42 or 44 or 47 or 51 or 52 or 55 or 56 or 57=>"dirty_concrete",2 or 46=>"american_walnut_veneer",
             3=>"decrepit_wallpaper",13=>"grey_plaster_02",45=>"dirty_carpet",48=>"brown_leather",_=>null};
         Bind(mat,key);
         if(kind>=20 && kind<=32)mat.SetTexture("_Base",Map("Archive"));
@@ -81,9 +81,14 @@ public abstract partial class DarkroomRuntime {
                         slots[j]=Finish(hex,hex=="fff7ec"?43:hex=="a47b4c"||hex=="524033"?10:44);
                         continue;
                     }
-                    slots[j]=Finish(hex,hex=="dfffca"||hex=="ffecbf"?9:hex=="100e10"||hex=="151416"?42:41);
+                    slots[j]=Finish(hex,hex=="dfffca"||hex=="ffecbf"?58:hex=="100e10"||hex=="151416"?42:41);
                 }else{
                     string surface=key;
+                    if(key=="Camera_01"){
+                        if(name=="Camera_01_lens"){slots[j]=Finish("141b20",11);continue;}
+                        surface=name;
+                    }
+                    if(key=="vintage_suitcase")surface="vintage_suitcase_01";
                     if(key=="potted_plant_02")surface+=j==1?"_leaves":"_pot";
                     if(j==1 && (key=="wall_clock" || key=="portable_cassette_player")){
                         slots[j]=Finish("ffffff",38);
@@ -105,6 +110,7 @@ public abstract partial class DarkroomRuntime {
             }
             r.sharedMaterials=slots;
         }
+        if(key=="Archivist")Apron(obj.transform);
         return obj.transform;
     }
     Transform fan;
@@ -199,7 +205,10 @@ public abstract partial class DarkroomRuntime {
         PhotoCorner();
         Group("Техника и мебель");
         Model("desk_lamp_arm_01",new(-2.87f,.962f,.07f),.88f,259);
-        Model("vintage_video_camera",new(-1.983f,.962f,.005f),2.28f,160);
+        Model("Camera_01",new(-2.057f,.962f,.092f),1.31f,166);
+        Model("filmstrip_projector_8mm",new(-3.233f,.961f,-.076f),1.03f,104);
+        Model("binder_notebook",new(-.125f,.961f,.155f),1.49f,166);
+        Model("vintage_suitcase",new(-2.546f,0,8.589f),1,-7);
         Model("portable_cassette_player",new(-2.424f,.962f,-.132f),1.25f,167);
         Model("wall_clock",new(0,1.73f,2.822f),1.85f,180);
         Model("security_camera_01",new(2.89f,2.43f,2.615f),.93f,208);

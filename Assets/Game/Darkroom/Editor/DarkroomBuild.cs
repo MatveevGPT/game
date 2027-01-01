@@ -14,6 +14,9 @@ public static class DarkroomBuild {
             new GameObject("Проявочная — прототип").AddComponent<Darkroom>();
             EditorSceneManager.SaveScene(scene,PathName);
         }
+        // BuildPipeline unloads transient materials when it restores the scene.
+        // Drop the temporary preview first. Sync recreates it after the build.
+        DarkroomPreview.Close();
         var level=EditorSceneManager.OpenScene(PathName);
         if(!System.Array.Exists(level.GetRootGameObjects(),root=>root.GetComponent<Darkroom>()!=null))
             throw new System.Exception("Darkroom component missing in "+PathName);
